@@ -259,3 +259,9 @@ model GrowthGoals {
   customGbp          Int
   productsGbp        Int
 }
+
+model ServiceTurnaround {
+  serviceId String @id
+  minDays   Int?
+  maxDays   Int?
+}
