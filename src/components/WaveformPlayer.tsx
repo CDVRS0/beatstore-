@@ -2,6 +2,7 @@
 
 import type WaveSurferInstance from "wavesurfer.js";
 import { useEffect, useRef, useState } from "react";
+import { trackJourney } from "@/lib/journey";
 import { usePlayerStore } from "@/context/PlayerContext";
 
 export default function WaveformPlayer({
@@ -68,7 +69,7 @@ export default function WaveformPlayer({
       </div>
       {status === "loading" && <p className="mt-2 text-xs text-lo">Loading waveform…</p>}
       {status === "unavailable" && <p className="mt-2 text-xs text-lo">Use the player to preview and seek.</p>}
-      <a href={`/api/demos/${beatId}`} className="mt-3 inline-block text-sm text-blue underline">Download free tagged demo</a>
+      <a href={`/api/demos/${beatId}`} onClick={() => trackJourney("demo")} className="mt-3 inline-block text-sm text-blue underline">Download free tagged demo</a>
     </div>
   );
 }

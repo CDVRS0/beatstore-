@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { trackJourney } from "@/lib/journey";
 import { useCartStore } from "@/context/CartContext";
 import toast from "react-hot-toast";
 
@@ -28,6 +29,7 @@ export default function AgreementAccept({
       price: license.price,
       agreementAccepted: true,
     });
+    trackJourney("add_to_cart");
     toast.success(`${license.name} added to cart`);
     router.push("/cart");
   }

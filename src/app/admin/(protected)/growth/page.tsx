@@ -2,6 +2,8 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import VerifiedRevenueForm from "./VerifiedRevenueForm";
+import { revenueCategories } from "@/lib/revenue-categories";
 import { formatPrice } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -32,18 +34,23 @@ async function saveGoals(form: FormData) {
   redirect("/admin/growth?saved=1");
 }
 
-export default async function GrowthPage({ searchParams }: { searchParams: { saved?: string; error?: string } }) {
+export default async function GrowthPage({ searchParams }: { searchParams: { saved?: string; error?: string; revenue?: string } }) {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7)));
-  const [settings, published, uploads, month] = await Promise.all([
+  const [settings, published, uploads, month, verified, recentPayments, productSales] = await Promise.all([
     prisma.growthGoals.findUnique({ where: { id: projectId } }),
     prisma.beat.count({ where: { status: "PUBLISHED" } }),
     prisma.beat.count({ where: { createdAt: { gte: weekStart } } }),
     prisma.order.aggregate({ where: { status: "PAID", currency: "gbp", createdAt: { gte: monthStart } }, _sum: { total: true } }),
+    prisma.verifiedRevenue.groupBy({ by: ["category"], where: { received: { gte: monthStart, lte: now } }, _sum: { amount: true } }),
+    prisma.verifiedRevenue.findMany({ orderBy: [{ received: "desc" }, { createdAt: "desc" }], take: 10 }),
+    prisma.digitalProductOrder.aggregate({ where: { status: "PAID", createdAt: { gte: monthStart } }, _sum: { total: true } }),
   ]);
   const grossRevenueTarget = (["licensingGbp", "engineeringGbp", "customGbp", "productsGbp"] as const)
     .reduce((total, key) => total + (settings?.[key] ?? goals[key].initial), 0);
+  const digitalRevenue = Number(productSales._sum.total ?? 0);
+  const combined = verified.reduce((sum, group) => sum + Number(group._sum.amount ?? 0), Number(month._sum.total ?? 0) + digitalRevenue);
   return (
     <div className="space-y-5">
       <h1 className="font-display text-2xl font-bold">Project Europe 2027</h1>
@@ -51,8 +58,21 @@ export default async function GrowthPage({ searchParams }: { searchParams: { sav
         <h2 className="font-bold">Recorded performance</h2>
         <p>{published} beats published · {uploads} uploaded this week (UTC)</p>
         <p>{formatPrice(Number(month._sum.total ?? 0))} from paid GBP orders created this month (UTC)</p>
-        <p className="text-sm text-lo">Service revenue has no transaction source here. Personal take-home income is tracked separately.</p>
+        <p>{formatPrice(digitalRevenue)} from paid digital-product orders created this month (UTC)</p>
+        {Object.entries(revenueCategories).map(([category, label]) => (
+          <p key={category}>{label} · {formatPrice(Number(verified.find((group) => group.category === category)?._sum.amount ?? 0))} verified this month</p>
+        ))}
+        <p className="font-bold">Combined recorded gross revenue this month · {formatPrice(combined)}</p>
       </section>
+      <VerifiedRevenueForm result={searchParams.revenue} />
+      {recentPayments.length > 0 && <section className="rounded-xs border border-line p-4">
+        <h2 className="mb-2 font-bold">Recent verified payments</h2>
+        <ul className="space-y-2 text-sm">
+          {recentPayments.map((payment) => (
+            <li key={payment.reference}>{payment.received.toISOString().slice(0, 10)} · {payment.reference} · {formatPrice(Number(payment.amount))}</li>
+          ))}
+        </ul>
+      </section>}
       <form action={saveGoals} className="space-y-3 rounded-xs border border-line p-4">
         <h2 className="font-bold">Business targets</h2>
         <p className="text-sm text-lo">Combined monthly gross target {formatPrice(grossRevenueTarget)}</p>

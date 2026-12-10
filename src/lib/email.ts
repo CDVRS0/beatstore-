@@ -32,6 +32,7 @@ export async function sendOrderConfirmationEmail(params: {
   orderNumber: string;
   total: string;
   items: OrderEmailItem[];
+  expiryMessage?: string;
 }) {
   const { to, orderNumber, total, items } = params;
 
@@ -60,7 +61,7 @@ export async function sendOrderConfirmationEmail(params: {
         Total: £${total}
       </div>
       <p style="color:#8A8F98;font-size:12px;margin-top:24px;">
-        Download links expire in 7 days. Save your files somewhere safe. Need a re-send? Reply to this email.
+        ${escapeHtml(params.expiryMessage ?? "Download links expire in 7 days. Save your files somewhere safe. Need a re-send? Reply to this email.")}
       </p>
     </div>
   </div>`;
@@ -100,4 +101,24 @@ export async function sendNewsletterWelcome(to: string, token: string) {
 
 function escapeHtml(str: string) {
   return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+}
+
+export function campaignSendingEnabled() {
+  return process.env.MARKETING_CAMPAIGNS_ENABLED === "true" && Boolean(resend);
+}
+
+export async function sendCampaignEmail(params: { to: string; subject: string; body: string; token: string; key: string }) {
+  if (!campaignSendingEnabled() || !resend) throw new Error("Campaign sending disabled");
+  const unsubscribeUrl = `${SITE_URL}/newsletter/unsubscribe/${params.token}`;
+  return resend.emails.send({
+    from: FROM, to: params.to, subject: params.subject,
+    text: `${params.body}\n\nUnsubscribe\n${unsubscribeUrl}`,
+    headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` },
+  }, { idempotencyKey: params.key });
+}
+
+export async function getCampaignEmailStatus(id: string) {
+  if (!campaignSendingEnabled() || !resend) return null;
+  const result = await resend.emails.get(id);
+  return result.data?.last_event ?? null;
 }

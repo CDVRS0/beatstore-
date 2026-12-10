@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
+import { handleDigitalProductSession } from "@/lib/digital-product-payments";
 import { prisma } from "@/lib/prisma";
 import { sendOrderConfirmationEmail } from "@/lib/email";
 import { formatPrice, getSiteUrl } from "@/lib/utils";
@@ -22,18 +23,39 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded" ||
+      event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
+    const session = event.data.object;
+    const digitalOrderId = session.metadata?.digitalProductOrderId;
+    if (digitalOrderId) {
+      const result = await handleDigitalProductSession(digitalOrderId, session,
+        event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed");
+      return result === "retry" ? NextResponse.json({ error: "Session binding pending" }, { status: 503 })
+        : NextResponse.json({ received: true });
+    }
+  }
+
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object;
     const orderId = session.metadata?.orderId;
-    if (!orderId || session.payment_status !== "paid" || typeof session.payment_intent !== "string") {
+    const paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : null;
+    const paidInFull = session.payment_status === "paid" && paymentIntent !== null;
+    const fullyDiscounted = session.payment_status === "no_payment_required" && session.amount_total === 0 &&
+      (session.total_details?.amount_discount ?? 0) > 0;
+    if (!orderId || (!paidInFull && !fullyDiscounted)) {
       return NextResponse.json({ received: true });
     }
 
     const order = await prisma.$transaction(async (tx) => {
       const pending = await tx.order.findUnique({ where: { id: orderId }, include: { items: { include: { license: true } } } });
       if (pending && !pending.stripeSessionId) return "unbound" as const;
-      if (!pending || pending.stripeSessionId !== session.id ||
-          pending.currency !== session.currency || Math.round(Number(pending.total) * 100) !== session.amount_total) return null;
+      if (!pending || pending.stripeSessionId !== session.id || pending.currency !== session.currency) return null;
+      const expected = Math.round(Number(pending.subtotal) * 100);
+      const paid = session.amount_total;
+      const discount = session.total_details?.amount_discount ?? 0;
+      const subtotal = session.amount_subtotal ?? paid;
+      if (paid === null || paid < 0 || subtotal !== expected || paid + discount !== expected ||
+          (discount && pending.items.some((item) => item.license.isExclusive))) return null;
 
       const beatIds = [...new Set(pending.items.map((item) => item.beatId))];
       if (beatIds.length) {
@@ -42,7 +64,7 @@ export async function POST(req: Request) {
 
       const changed = await tx.order.updateMany({
         where: { id: orderId, status: "PENDING", stripeSessionId: session.id },
-        data: { status: "PAID", stripePaymentIntent: session.payment_intent as string },
+        data: { status: "PAID", total: new Prisma.Decimal(paid).div(100), stripePaymentIntent: paymentIntent },
       });
       if (!changed.count) return null;
 
@@ -50,7 +72,7 @@ export async function POST(req: Request) {
       if (exclusiveBeatIds.length) {
         await tx.beat.updateMany({ where: { id: { in: exclusiveBeatIds } }, data: { exclusiveSold: true } });
       }
-      return pending;
+      return { ...pending, total: new Prisma.Decimal(paid).div(100) };
     });
     if (order === "unbound") return NextResponse.json({ error: "Session binding pending" }, { status: 503 });
     if (!order) return NextResponse.json({ received: true });
@@ -72,6 +94,31 @@ export async function POST(req: Request) {
       });
     } catch (err) {
       console.error("Failed to send order confirmation email:", err);
+    }
+  }
+
+  if (event.type === "charge.refunded") {
+    const charge = event.data.object;
+    if (typeof charge.payment_intent === "string" && charge.paid && charge.amount_refunded > 0) {
+      const total = new Prisma.Decimal(charge.amount).div(100);
+      const refund = new Prisma.Decimal(charge.amount_refunded).div(100);
+      if (refund.eq(total)) {
+        await prisma.digitalProductOrder.updateMany({
+          where: { status: "PAID", stripePaymentIntent: charge.payment_intent, total },
+          data: { status: "REFUNDED" },
+        });
+      }
+      if (refund.lte(total)) {
+        await prisma.order.updateMany({
+          where: {
+            stripePaymentIntent: charge.payment_intent,
+            currency: charge.currency, total,
+            status: { in: ["PAID", "REFUNDED"] },
+            OR: [{ refundedAmount: null }, { refundedAmount: { lt: refund } }],
+          },
+          data: { refundedAmount: refund, ...(refund.eq(total) && { status: "REFUNDED" }) },
+        });
+      }
     }
   }
 

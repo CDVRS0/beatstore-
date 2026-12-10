@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, HeadObjectCommand, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const BUCKET = process.env.R2_BUCKET_NAME || "cdvrs-beat-store";
@@ -57,4 +57,15 @@ export function getTaggedDemoUrl(key: string) {
     ResponseContentDisposition: 'attachment; filename="cdvlabs-tagged-demo.mp3"',
   });
   return getSignedUrl(r2, command, { expiresIn: 60 });
+}
+
+
+export async function checkPrivateProductFile(key: string) {
+  if (!process.env.R2_PRIVATE_BUCKET_NAME || PRIVATE_BUCKET === BUCKET) return false;
+  try {
+    const object = await r2.send(new HeadObjectCommand({ Bucket: PRIVATE_BUCKET, Key: key }));
+    return Boolean(object.ContentLength);
+  } catch {
+    return false;
+  }
 }

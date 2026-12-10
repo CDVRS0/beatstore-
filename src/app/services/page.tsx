@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { productsCheckoutEnabled } from "@/lib/digital-products";
 import { prisma } from "@/lib/prisma";
 import { services } from "@/lib/services";
 
@@ -32,6 +33,9 @@ export default async function ServicesPage() {
             <Link href={{ pathname: "/contact", query: { service: service.name } }} className="inline-block font-bold text-blue underline">
               Enquire about {service.name.toLowerCase()}
             </Link>
+            {service.id === "digital-products" && productsCheckoutEnabled() && (
+              <Link href="/products" className="block text-sm text-blue underline">Browse digital products</Link>
+            )}
           </section>
           );
         })}

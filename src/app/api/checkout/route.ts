@@ -104,6 +104,7 @@ export async function POST(req: Request) {
 
   const checkoutSession = await stripe.checkout.sessions.create({
     mode: "payment",
+    allow_promotion_codes: process.env.STRIPE_PROMOTION_CODES === "true" && exclusiveBeatIds.length === 0,
     expires_at: Math.floor(Date.now() / 1000) + 35 * 60,
     customer_email: email,
     line_items: licenses.map((l) => ({

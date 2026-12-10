@@ -157,6 +157,7 @@ model Order {
   status            OrderStatus @default(PENDING)
   stripeSessionId   String?     @unique
   stripePaymentIntent String?
+  refundedAmount      Decimal?    @db.Decimal(10, 2)
   subtotal          Decimal     @db.Decimal(10, 2)
   total             Decimal     @db.Decimal(10, 2)
   currency          String      @default("gbp")
@@ -264,4 +265,74 @@ model ServiceTurnaround {
   serviceId String @id
   minDays   Int?
   maxDays   Int?
+}
+
+model VerifiedRevenue {
+  reference String @id
+  category  String
+  received  DateTime @db.Date
+  amount    Decimal @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+
+  @@index([received])
+}
+
+model CampaignDraft {
+  slug       String @id
+  subject    String
+  body       String @db.Text
+  approvedAt DateTime?
+  updatedAt  DateTime @updatedAt
+}
+
+model JourneyEvent {
+  id        String @id @default(cuid())
+  visitor   String
+  kind      String
+  source    String?
+  campaign  String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt, kind])
+  @@index([visitor, kind, createdAt])
+}
+
+model DigitalProduct {
+  slug        String @id
+  name        String
+  description String @db.Text
+  price       Decimal @db.Decimal(10, 2)
+  fileKey     String
+  published   Boolean @default(false)
+  orders      DigitalProductOrder[]
+}
+
+model DigitalProductOrder {
+  id                  String @id @default(cuid())
+  productSlug         String
+  product             DigitalProduct @relation(fields: [productSlug], references: [slug])
+  title               String
+  fileKey             String
+  email               String
+  total               Decimal @db.Decimal(10, 2)
+  status              OrderStatus @default(PENDING)
+  stripeSessionId     String? @unique
+  stripePaymentIntent String?
+  downloadToken       String @unique @default(uuid())
+  createdAt           DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([stripePaymentIntent])
+}
+
+model CampaignDelivery {
+  campaign    String
+  approvedAt  DateTime
+  subscriber  String
+  status      String
+  providerId  String?
+  checkedAt   DateTime @default(now())
+
+  @@id([campaign, approvedAt, subscriber])
+  @@index([campaign, approvedAt, checkedAt])
 }

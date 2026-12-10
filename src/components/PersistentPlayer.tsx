@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { trackJourney } from "@/lib/journey";
 import { usePlayerStore } from "@/context/PlayerContext";
 
 export default function PersistentPlayer() {
@@ -34,6 +35,7 @@ export default function PersistentPlayer() {
     // count a play once the listener has heard at least 5s of the preview
     if (track && audio.currentTime > 5 && countedRef.current !== track.beatId) {
       countedRef.current = track.beatId;
+      trackJourney("preview");
       fetch(`/api/beats/${track.beatId}`, { method: "PATCH" }).catch(() => {});
     }
   }

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useCartStore } from "@/context/CartContext";
+import { trackJourney } from "@/lib/journey";
 import { formatPrice } from "@/lib/utils";
 import toast from "react-hot-toast";
 
@@ -35,6 +36,7 @@ export default function CartPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.error || "Checkout failed");
+      trackJourney("checkout_start");
       window.location.href = data.url;
     } catch (err: any) {
       toast.error(err.message || "Something went wrong");
@@ -83,7 +85,7 @@ export default function CartPage() {
       </div>
 
       <div className="mt-6 flex items-center justify-between text-lg font-bold text-hi">
-        <span>Total</span>
+        <span>Subtotal</span>
         <span>{formatPrice(total())}</span>
       </div>
 

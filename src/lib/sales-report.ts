@@ -1,7 +1,7 @@
 import { categoryKey } from "@/lib/catalogue";
 import { prisma } from "@/lib/prisma";
 
-function utcDate(value: string | null | undefined) {
+export function utcDate(value: string | null | undefined) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
   const date = new Date(value + "T00:00:00.000Z");
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : undefined;
@@ -23,11 +23,12 @@ export async function salesReport(start?: string | null, end?: string | null, no
   const before = through && new Date(through.getTime() + 86_400_000);
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (now.getUTCDay() + 6) % 7));
-  const [orders, published, previews, uploadsThisWeek, uploadsThisMonth] = await Promise.all([
+  const paidRange = { currency: "gbp", createdAt: { gte: from, lt: before } };
+  const [orders, published, previews, uploadsThisWeek, uploadsThisMonth, refunds, recordedRefunds] = await Promise.all([
     prisma.order.findMany({
-      where: { status: "PAID", currency: "gbp", createdAt: { gte: from, lt: before } },
+      where: { status: "PAID", ...paidRange },
       select: {
-        total: true, customerEmail: true, createdAt: true,
+        total: true, subtotal: true, customerEmail: true, createdAt: true,
         items: { select: {
           beatTitle: true, beatId: true, licenseName: true, price: true,
           beat: { select: { genre: true, collections: { select: { collection: { select: { id: true, name: true } } } } } },
@@ -42,6 +43,8 @@ export async function salesReport(start?: string | null, end?: string | null, no
     }),
     prisma.beat.count({ where: { createdAt: { gte: weekStart, lte: now } } }),
     prisma.beat.count({ where: { createdAt: { gte: monthStart, lte: now } } }),
+    prisma.order.aggregate({ where: { ...paidRange, refundedAmount: { not: null } }, _sum: { refundedAmount: true } }),
+    prisma.order.count({ where: { ...paidRange, OR: [{ status: "REFUNDED" }, { refundedAmount: { gt: 0 } }] } }),
   ]);
   const buyers = new Map<string, number>();
   const licences = new Map<string, number>();
@@ -50,9 +53,11 @@ export async function salesReport(start?: string | null, end?: string | null, no
   const genres = new Map<string, { label: string; count: number }>();
   const collections = new Map<string, { label: string; count: number }>();
   let gross = 0;
+  let discounts = 0;
   for (const order of orders) {
     const cents = Math.round(Number(order.total) * 100);
     gross += cents;
+    discounts += Math.max(0, Math.round(Number(order.subtotal) * 100) - cents);
     const month = order.createdAt.toISOString().slice(0, 7);
     monthly.set(month, (monthly.get(month) ?? 0) + cents);
     const buyer = order.customerEmail.trim().toLowerCase();
@@ -67,7 +72,7 @@ export async function salesReport(start?: string | null, end?: string | null, no
     }
   }
   return {
-    gross, successful: orders.length, average: orders.length ? gross / orders.length : 0,
+    gross, discounts, recordedRefunds, refundAmount: Math.round(Number(refunds._sum.refundedAmount ?? 0) * 100), successful: orders.length, average: orders.length ? gross / orders.length : 0,
     repeatBuyerRate: buyers.size ? [...buyers.values()].filter((count) => count > 1).length / buyers.size : null,
     monthly: [...monthly].sort(([a], [b]) => b.localeCompare(a)), licences: [...licences].sort((a, b) => b[1] - a[1]),
     sales: [...sales.values()].sort((a, b) => b.count - a.count).slice(0, 10),
