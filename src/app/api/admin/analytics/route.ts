@@ -21,6 +21,11 @@ export async function GET(request: Request) {
     ["Orders", "Successful orders", report.successful],
     ...report.monthly.map(([month, amount]) => ["Monthly revenue GBP", month, (amount / 100).toFixed(2)]),
     ...report.licences.map(([licence, amount]) => ["Licence line-item GBP", licence, (amount / 100).toFixed(2)]),
+    ["Catalogue", "Published beats now", report.published],
+    ["Catalogue", "Beat records created this week (UTC)", report.uploadsThisWeek],
+    ["Catalogue", "Beat records created this month (UTC)", report.uploadsThisMonth],
+    ...report.genres.map(({ label, count }) => ["Paid licences by current genre", label, count]),
+    ...report.collections.map(({ label, count }) => ["Paid licences by current collection (memberships overlap)", label, count]),
     ...report.sales.map(({ title, count }) => ["Top beat licences sold", title, count]),
   ];
   return new Response(rows.map((row) => row.map(csvCell).join(",")).join("\r\n"), {

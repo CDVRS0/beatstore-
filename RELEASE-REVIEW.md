@@ -10,7 +10,7 @@ The checkout continues to load prices from the database. The licence comparison 
 
 - Open **Admin → Beats** to set optional search titles and descriptions. Existing titles, descriptions and URLs remain the defaults.
 - Open **Admin → Collections** to create or rename a collection, edit its description, and select or deselect beats. A beat may appear in several collections. Collections appear on the homepage and sitemap once they contain a published beat. Rename preserves the collection URL.
-- Open **Admin → Analytics** to review paid GBP orders, pick a UTC date range and export aggregate CSV data. Order creation date is the date basis. Repeat rate counts customers with at least two orders in the selected range, identified by normalized order email. Preview play counts are approximate and all-time.
+- Open **Admin → Analytics** to review paid GBP orders, pick a UTC date range and export aggregate CSV data. Order creation date is the date basis. Repeat rate counts customers with at least two orders in the selected range, identified by normalized order email. Preview play counts are approximate and all-time. Weekly and monthly upload totals use beat records created in the current UTC periods, including drafts. Genre and collection totals count paid licence line items in the selected date range using current metadata. A sale contributes to every collection its beat currently belongs to.
 - Open **Admin → Enquiries** to read the latest 100 service requests and reply by email. Prices and delivery estimates are confirmed individually after the brief.
 - Open **Admin → Project Europe 2027** to edit catalogue and gross monthly targets. Recorded licensing performance comes from paid orders. No manual revenue values are included.
 - Newsletter signups record explicit consent. The welcome email links to unsubscribe. Existing subscriber rows remain in place and have no new consent timestamp. Opt-outs stay suppressed even if the same address is submitted again.
@@ -41,6 +41,6 @@ This branch adds no paid service or subscription. Hosting, PostgreSQL, R2 storag
 
 1. Verify the live Stripe settings, historical pending sessions, payment-to-receipt flow and R2 permissions in a production-like test deployment. Add durable receipt retries, refund and fee reconciliation, and shared rate limits.
 2. Confirm the MP3 and exclusive terms. Complete a Stripe test-mode purchase with concurrent checkout attempts before rollout.
-3. Add consent-aware first-party customer journey metrics, conversion and attribution, upload activity, and genre/collection performance.
+3. Add consent-aware first-party customer journey metrics, conversion and attribution.
 4. Add editable campaign templates, approval and delivery reporting, discount controls, and consent-aware basket recovery. Review signup confirmation and resubscription before enabling campaigns.
 5. Add editable service timelines, enquiry statuses, digital product sales, and verified service revenue integration. Add custom social artwork and collection-specific metadata overrides.

@@ -12,6 +12,8 @@ export default async function Analytics({ searchParams }: { searchParams: { from
     { title: "Monthly paid orders by checkout creation date", rows: report.monthly.map(([month, amount]) => [month, money(amount)]) },
     { title: "Licence line-item revenue", rows: report.licences.map(([licence, amount]) => [licence, money(amount)]) },
     { title: "Most purchased in range", rows: report.sales.map(({ title, count }) => [title, count]) },
+    { title: "Paid licences by genre in range", rows: report.genres.map(({ label, count }) => [label, count]) },
+    { title: "Paid licences by collection in range", rows: report.collections.map(({ label, count }) => [label, count]) },
     { title: "Most played published beats, all time", rows: report.previews.map(({ title, playCount }) => [title, playCount]) },
   ];
   return (
@@ -29,8 +31,11 @@ export default async function Analytics({ searchParams }: { searchParams: { from
         <div><dt>Average order value</dt><dd>{money(report.average)}</dd></div>
         <div><dt>Buyers with multiple orders in range</dt><dd>{report.repeatBuyerRate === null ? "—" : `${(100 * report.repeatBuyerRate).toFixed(1)}%`}</dd></div>
         <div><dt>Published beats now</dt><dd>{report.published}</dd></div>
+        <div><dt>Beat records created this week (UTC)</dt><dd>{report.uploadsThisWeek}</dd></div>
+        <div><dt>Beat records created this month (UTC)</dt><dd>{report.uploadsThisMonth}</dd></div>
       </dl>
       <p className="text-sm text-lo">Revenue uses recorded paid GBP orders. Fees, discounts and refund amounts are unavailable in this report.</p>
+      <p className="text-sm text-lo">Breakdowns use current genre and collection assignments. A licence counts once in each collection its beat belongs to.</p>
       {tables.map(({ title, rows }) => (
         <section key={title} className="rounded-xs border border-line p-4">
           <h2 className="mb-2 font-bold">{title}</h2>
