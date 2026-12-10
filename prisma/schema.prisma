@@ -210,13 +210,23 @@ model NewsletterSubscriber {
   unsubscribeToken String?  @unique
 }
 
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  CLOSED
+}
+
 model ContactMessage {
   id        String   @id @default(cuid())
   name      String
   email     String
   subject   String?
   message   String   @db.Text
+  status    EnquiryStatus @default(NEW)
+  statusChangedAt DateTime?
   createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
 }
 
 model Collection {

@@ -11,13 +11,13 @@ The checkout continues to load prices from the database. The licence comparison 
 - Open **Admin → Beats** to set optional search titles and descriptions. Existing titles, descriptions and URLs remain the defaults.
 - Open **Admin → Collections** to create or rename a collection, edit its description, and select or deselect beats. A beat may appear in several collections. Collections appear on the homepage and sitemap once they contain a published beat. Rename preserves the collection URL.
 - Open **Admin → Analytics** to review paid GBP orders, pick a UTC date range and export aggregate CSV data. Order creation date is the date basis. Repeat rate counts customers with at least two orders in the selected range, identified by normalized order email. Preview play counts are approximate and all-time. Weekly and monthly upload totals use beat records created in the current UTC periods, including drafts. Genre and collection totals count paid licence line items in the selected date range using current metadata. A sale contributes to every collection its beat currently belongs to.
-- Open **Admin → Enquiries** to read the latest 100 service requests and reply by email. Prices and delivery estimates are confirmed individually after the brief.
+- Open **Admin → Enquiries** to filter and page through service requests, reply by email, and update each request to New, In progress or Closed. The status reflects an administrator’s update and changing it sends no email. Prices and delivery estimates are confirmed individually after the brief.
 - Open **Admin → Project Europe 2027** to edit catalogue and gross monthly targets. Recorded licensing performance comes from paid orders. No manual revenue values are included.
 - Newsletter signups record explicit consent. The welcome email links to unsubscribe. Existing subscriber rows remain in place and have no new consent timestamp. Opt-outs stay suppressed even if the same address is submitted again.
 
 ## Database and deployment
 
-The repository previously used `prisma db push` and has no deployed Prisma migration history in source. The scripts under `prisma/changes/` deliberately use an additive SQL upgrade from that baseline. For an isolated database, create the original schema first. For existing deployments, take a backup, compare the deployed schema to the prior revision, and rehearse on an isolated copy. Apply 001 through 004 in order once using the database operator’s SQL client. Record each applied script in the deployment notes. Run Prisma schema diff after migration and before deploying the new application. Apply the scripts before switching traffic to this revision. Keep all original database and integration environment variables. Verify that the deployment sets a strong `NEXTAUTH_SECRET`. The application only supplies its development fallback outside production.
+The repository previously used `prisma db push` and has no deployed Prisma migration history in source. The scripts under `prisma/changes/` deliberately use an additive SQL upgrade from that baseline. For an isolated database, create the original schema first. For existing deployments, take a backup, compare the deployed schema to the prior revision, and rehearse on an isolated copy. Apply 001 through 005 in order once using the database operator’s SQL client. Record each applied script in the deployment notes. Run Prisma schema diff after migration and before deploying the new application. Apply the scripts before switching traffic to this revision. Keep all original database and integration environment variables. Verify that the deployment sets a strong `NEXTAUTH_SECRET`. The application only supplies its development fallback outside production.
 
 For an isolated checkout rehearsal use Stripe test keys and an endpoint subscribed to completed, expired, async payment succeeded and async payment failed. Reconcile old pending sessions against Stripe before rollout. Active or unreconciled sessions can reserve exclusive inventory. Orders completed through the old success URL format continue to use their receipt and account history. Check signed URL delivery and the receipt with test orders before publishing.
 
@@ -26,9 +26,10 @@ The existing R2 configuration defaults to one bucket. To isolate deliverables, c
 ## Verification
 
 - Production build and TypeScript checks passed.
-- PostgreSQL 16 accepted all four additive scripts against the previous schema. Prisma schema diff reported no drift.
+- PostgreSQL 16 accepted the additive scripts against the previous schema. Prisma schema diff reported no drift.
 - Chromium at 390px and 1440px verified homepage navigation, reference-tag search, licence comparison and page overflow.
 - The isolated database checks verified draft visibility, protected admin pages and CSV access, newsletter consent, service enquiry persistence, payment signature validation, concurrent delivery of duplicate signed events, and checkout rejection for reserved and sold exclusive inventory.
+- The enquiry status migration and authenticated form submission were verified against PostgreSQL. Changing a request to In progress moved it to that filtered view.
 - Local fixtures were removed after testing. Stripe-hosted payment completion, private R2 object delivery, transactional email delivery and production performance remain to be verified with provider test credentials.
 
 ## Rollback
@@ -43,4 +44,4 @@ This branch adds no paid service or subscription. Hosting, PostgreSQL, R2 storag
 2. Confirm the MP3 and exclusive terms. Complete a Stripe test-mode purchase with concurrent checkout attempts before rollout.
 3. Add consent-aware first-party customer journey metrics, conversion and attribution.
 4. Add editable campaign templates, approval and delivery reporting, discount controls, and consent-aware basket recovery. Review signup confirmation and resubscription before enabling campaigns.
-5. Add editable service timelines, enquiry statuses, digital product sales, and verified service revenue integration. Add custom social artwork and collection-specific metadata overrides.
+5. Add editable service timelines, digital product sales, and verified service revenue integration. Add custom social artwork and collection-specific metadata overrides.
