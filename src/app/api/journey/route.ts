@@ -1,3 +1,4 @@
+import { limitRequest } from "@/lib/request-limit";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { journeyKinds } from "@/lib/journey";
@@ -10,6 +11,8 @@ export async function POST(request: Request) {
   const parsed = event.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400 });
   const { visitor, kind, source, campaign } = parsed.data;
+  const limited = await limitRequest(request, "journey", visitor, 90, 10);
+  if (limited) return limited;
   const recent = await prisma.journeyEvent.findFirst({
     where: { visitor, kind, createdAt: { gte: new Date(Date.now() - 2000) } },
     select: { id: true },
@@ -21,6 +24,9 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const parsed = visitor.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400 });
-  await prisma.journeyEvent.deleteMany({ where: parsed.data });
+  await prisma.$transaction([
+    prisma.order.updateMany({ where: { checkoutVisitor: parsed.data.visitor }, data: { checkoutVisitor: null } }),
+    prisma.journeyEvent.deleteMany({ where: parsed.data }),
+  ]);
   return new Response(null, { status: 204 });
 }

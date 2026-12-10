@@ -7,6 +7,7 @@ import SignOutButton from "@/components/SignOutButton";
 const NAV = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/analytics", label: "Analytics" },
+  { href: "/admin/reconciliation", label: "Stripe reconciliation" },
   { href: "/admin/campaigns", label: "Campaign templates" },
   { href: "/admin/growth", label: "Project Europe 2027" },
   { href: "/admin/beats", label: "Beats" },

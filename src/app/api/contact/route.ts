@@ -1,3 +1,4 @@
+import { limitRequest } from "@/lib/request-limit";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
@@ -19,6 +20,8 @@ export async function POST(req: Request) {
   }
 
   const { name, email, message, subject, reference } = parsed.data;
+  const limited = await limitRequest(req, "contact", email.toLowerCase(), 5, 15);
+  if (limited) return limited;
   const fullMessage = reference && subject ? `${message}\n\nReference track: ${reference}` : message;
   await prisma.contactMessage.create({ data: { name, email, message: fullMessage, subject } });
   await sendContactNotification({ name, email, message: fullMessage }).catch(() => {});

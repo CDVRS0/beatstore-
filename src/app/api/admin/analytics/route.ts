@@ -19,6 +19,8 @@ export async function GET(request: Request) {
     ["Metric", "Label", "Value"],
     ["Revenue GBP", "Total paid orders", (report.gross / 100).toFixed(2)],
     ["Orders", "Successful orders", report.successful],
+    ["Fees GBP", "Stripe fees for reconciled orders", report.processingFees === null ? "" : (report.processingFees / 100).toFixed(2)],
+    ["Orders", "Orders with recorded Stripe fees", report.feeOrders],
     ["Orders", "Orders with recorded refunds", report.recordedRefunds],
     ["Refunds GBP", "Refund amounts recorded by Stripe", (report.refundAmount / 100).toFixed(2)],
     ["Discounts GBP", "Recorded discounts on paid orders", (report.discounts / 100).toFixed(2)],

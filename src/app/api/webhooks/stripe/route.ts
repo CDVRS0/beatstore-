@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { handleDigitalProductSession } from "@/lib/digital-product-payments";
+import { sendRequestedBasketReminder } from "@/lib/basket-reminder";
 import { prisma } from "@/lib/prisma";
 import { sendOrderConfirmationEmail } from "@/lib/email";
 import { formatPrice, getSiteUrl } from "@/lib/utils";
@@ -62,11 +63,27 @@ export async function POST(req: Request) {
         await tx.$queryRaw`SELECT "id" FROM "Beat" WHERE "id" IN (${Prisma.join(beatIds)}) ORDER BY "id" FOR UPDATE`;
       }
 
+      // Lock the order before reading pending attribution so withdrawal can clear it.
+      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
+      const tracking = await tx.order.findUnique({ where: { id: orderId }, select: { checkoutVisitor: true } });
       const changed = await tx.order.updateMany({
         where: { id: orderId, status: "PENDING", stripeSessionId: session.id },
-        data: { status: "PAID", total: new Prisma.Decimal(paid).div(100), stripePaymentIntent: paymentIntent },
+        data: { status: "PAID", total: new Prisma.Decimal(paid).div(100), stripePaymentIntent: paymentIntent, checkoutVisitor: null },
       });
       if (!changed.count) return null;
+      if (tracking?.checkoutVisitor) {
+        const visit = await tx.journeyEvent.findFirst({
+          where: { visitor: tracking.checkoutVisitor, kind: "visit", createdAt: {
+            gte: new Date(pending.createdAt.getTime() - 90 * 86_400_000), lte: pending.createdAt,
+          } },
+          orderBy: { createdAt: "desc" }, select: { source: true, campaign: true },
+        });
+        if (visit) {
+          await tx.journeyEvent.create({
+            data: { visitor: tracking.checkoutVisitor, kind: "purchase", purchaseKey: orderId, ...visit },
+          });
+        }
+      }
 
       const exclusiveBeatIds = pending.items.filter((item) => item.license.isExclusive).map((item) => item.beatId);
       if (exclusiveBeatIds.length) {
@@ -126,7 +143,14 @@ export async function POST(req: Request) {
     const session = event.data.object;
     const orderId = session.metadata?.orderId;
     if (orderId) {
-      await prisma.order.updateMany({ where: { id: orderId, stripeSessionId: session.id, status: "PENDING" }, data: { status: "FAILED" } });
+      const failed = await prisma.order.updateMany({
+        where: { id: orderId, stripeSessionId: session.id, status: "PENDING" },
+        data: { status: "FAILED", checkoutVisitor: null },
+      });
+      if (event.type === "checkout.session.expired") {
+        const bound = failed.count || await prisma.order.count({ where: { id: orderId, stripeSessionId: session.id, status: "FAILED" } });
+        if (bound) await sendRequestedBasketReminder(orderId);
+      }
     }
   }
 

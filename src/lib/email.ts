@@ -122,3 +122,15 @@ export async function getCampaignEmailStatus(id: string) {
   const result = await resend.emails.get(id);
   return result.data?.last_event ?? null;
 }
+
+export function basketReminderEnabled() {
+  return process.env.BASKET_REMINDERS_ENABLED === "true" && campaignSendingEnabled();
+}
+
+export async function sendBasketReminderEmail(params: { to: string; subject: string; body: string; token: string; orderId: string }) {
+  if (!basketReminderEnabled() || !resend) return null;
+  return resend.emails.send({
+    from: FROM, to: params.to, subject: params.subject,
+    text: `${params.body}\n\nReview your checkout selections\n${SITE_URL}/cart/recover/${params.token}\n\nYou requested one checkout reminder. No follow-up is scheduled.`,
+  }, { idempotencyKey: "basket-" + params.orderId });
+}

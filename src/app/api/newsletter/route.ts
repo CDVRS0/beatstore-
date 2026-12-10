@@ -1,3 +1,4 @@
+import { limitRequest } from "@/lib/request-limit";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -13,6 +14,8 @@ export async function POST(req: Request) {
   }
 
   const email = result.data.email.toLowerCase();
+  const limited = await limitRequest(req, "newsletter", email.toLowerCase(), 5, 15);
+  if (limited) return limited;
   const unsubscribeToken = randomUUID();
   const consentAt = new Date();
   const created = await prisma.newsletterSubscriber.createMany({

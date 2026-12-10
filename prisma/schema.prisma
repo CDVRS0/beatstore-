@@ -158,6 +158,9 @@ model Order {
   stripeSessionId   String?     @unique
   stripePaymentIntent String?
   refundedAmount      Decimal?    @db.Decimal(10, 2)
+  processingFee       Decimal?    @db.Decimal(10, 2)
+  reconciledAt        DateTime?
+  checkoutVisitor     String?
   subtotal          Decimal     @db.Decimal(10, 2)
   total             Decimal     @db.Decimal(10, 2)
   currency          String      @default("gbp")
@@ -165,6 +168,7 @@ model Order {
   updatedAt         DateTime    @updatedAt
 
   items OrderItem[]
+  basketReminder BasketReminder?
 
   @@index([customerEmail])
   @@index([status])
@@ -288,6 +292,7 @@ model CampaignDraft {
 model JourneyEvent {
   id        String @id @default(cuid())
   visitor   String
+  purchaseKey String? @unique
   kind      String
   source    String?
   campaign  String?
@@ -335,4 +340,21 @@ model CampaignDelivery {
 
   @@id([campaign, approvedAt, subscriber])
   @@index([campaign, approvedAt, checkedAt])
+}
+
+model BasketReminder {
+  orderId   String @id
+  order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  token     String @unique @default(uuid())
+  consentAt DateTime @default(now())
+  claimedAt DateTime?
+  sentAt    DateTime?
+}
+
+model RequestLimit {
+  key       String   @id
+  expiresAt DateTime
+  hits      Int
+
+  @@index([expiresAt])
 }

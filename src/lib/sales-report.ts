@@ -24,7 +24,7 @@ export async function salesReport(start?: string | null, end?: string | null, no
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (now.getUTCDay() + 6) % 7));
   const paidRange = { currency: "gbp", createdAt: { gte: from, lt: before } };
-  const [orders, published, previews, uploadsThisWeek, uploadsThisMonth, refunds, recordedRefunds] = await Promise.all([
+  const [orders, published, previews, uploadsThisWeek, uploadsThisMonth, refunds, recordedRefunds, fees] = await Promise.all([
     prisma.order.findMany({
       where: { status: "PAID", ...paidRange },
       select: {
@@ -45,6 +45,7 @@ export async function salesReport(start?: string | null, end?: string | null, no
     prisma.beat.count({ where: { createdAt: { gte: monthStart, lte: now } } }),
     prisma.order.aggregate({ where: { ...paidRange, refundedAmount: { not: null } }, _sum: { refundedAmount: true } }),
     prisma.order.count({ where: { ...paidRange, OR: [{ status: "REFUNDED" }, { refundedAmount: { gt: 0 } }] } }),
+    prisma.order.aggregate({ where: { ...paidRange, processingFee: { not: null } }, _sum: { processingFee: true }, _count: true }),
   ]);
   const buyers = new Map<string, number>();
   const licences = new Map<string, number>();
@@ -77,6 +78,7 @@ export async function salesReport(start?: string | null, end?: string | null, no
     monthly: [...monthly].sort(([a], [b]) => b.localeCompare(a)), licences: [...licences].sort((a, b) => b[1] - a[1]),
     sales: [...sales.values()].sort((a, b) => b.count - a.count).slice(0, 10),
     genres: ranked(genres), collections: ranked(collections),
+    processingFees: fees._count ? Math.round(Number(fees._sum.processingFee ?? 0) * 100) : null, feeOrders: fees._count ?? 0,
     previews, published, uploadsThisWeek, uploadsThisMonth,
   };
 }

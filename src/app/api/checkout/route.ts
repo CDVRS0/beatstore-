@@ -1,6 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { limitRequest } from "@/lib/request-limit";
+import { basketReminderEnabled } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { generateOrderNumber } from "@/lib/utils";
@@ -11,6 +13,8 @@ import { getSiteUrl } from "@/lib/utils";
 
 const schema = z.object({
   email: z.string().trim().email().max(254),
+  visitor: z.string().uuid().optional(),
+  reminder: z.boolean().optional(),
   items: z.array(z.object({ beatId: z.string(), licenseId: z.string() })).min(1).max(30),
 });
 
@@ -20,7 +24,9 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid checkout payload" }, { status: 400 });
   }
-  const { email, items } = parsed.data;
+  const { email, items, visitor, reminder } = parsed.data;
+  const limited = await limitRequest(req, "checkout", email.toLowerCase(), 12, 10);
+  if (limited) return NextResponse.json({ error: "Checkout is temporarily unavailable. Try again shortly." }, { status: limited.status, headers: { "Retry-After": limited.headers.get("Retry-After") ?? "600" } });
 
   // Re-fetch authoritative price/terms server-side — never trust client-supplied prices.
   const licenses = await prisma.license.findMany({
@@ -79,12 +85,18 @@ export async function POST(req: Request) {
       select: { id: true },
     });
     if (activeConflict) return null;
+    const tracked = visitor ? await tx.journeyEvent.findFirst({
+      where: { visitor, kind: "visit", createdAt: { gte: new Date(Date.now() - 90 * 86_400_000) } },
+      select: { visitor: true },
+    }) : null;
     return tx.order.create({
       data: {
         orderNumber,
         customerId,
         customerEmail: email,
         status: "PENDING",
+        checkoutVisitor: tracked?.visitor,
+        ...(reminder && basketReminderEnabled() && { basketReminder: { create: {} } }),
         subtotal,
         total: subtotal,
         items: {
@@ -120,7 +132,7 @@ export async function POST(req: Request) {
     })),
     metadata: { orderId: order.id, orderNumber },
     success_url: `${siteUrl}/order/success?order=${orderNumber}&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${siteUrl}/cart`,
+    cancel_url: `${siteUrl}/cart?checkout=cancelled`,
   });
 
   await prisma.order.update({
@@ -128,5 +140,5 @@ export async function POST(req: Request) {
     data: { stripeSessionId: checkoutSession.id },
   });
 
-  return NextResponse.json({ url: checkoutSession.url });
+  return NextResponse.json({ url: checkoutSession.url, expiresAt: checkoutSession.expires_at });
 }

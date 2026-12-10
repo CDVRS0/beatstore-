@@ -17,6 +17,7 @@ export default async function Analytics({ searchParams }: { searchParams: { from
     { title: "Paid licences by collection in range", rows: report.collections.map(({ label, count }) => [label, count]) },
     { title: "Opt-in visits by source", rows: journey.sources.map(({ source, _count }) => [source ?? "Unknown", _count.source]) },
     { title: "Opt-in visits by campaign", rows: journey.campaigns.map(({ campaign, _count }) => [campaign ?? "Unknown", _count.campaign]) },
+    { title: "Completed opt-in checkouts by campaign", rows: journey.purchaseCampaigns.map(({ campaign, _count }) => [campaign ?? "Unknown", _count.campaign]) },
     { title: "Most played published beats, all time", rows: report.previews.map(({ title, playCount }) => [title, playCount]) },
   ];
   return (
@@ -33,6 +34,7 @@ export default async function Analytics({ searchParams }: { searchParams: { from
         <div><dt>Recorded discounts on paid orders</dt><dd>{money(report.discounts)}</dd></div>
         <div><dt>Orders with recorded refunds</dt><dd>{report.recordedRefunds}</dd></div>
         <div><dt>Refund amounts recorded by Stripe</dt><dd>{money(report.refundAmount)}</dd></div>
+        <div><dt>Stripe fees on reconciled orders</dt><dd>{report.processingFees === null ? "—" : `${money(report.processingFees)} (${report.feeOrders} orders)`}</dd></div>
         <div><dt>Successful orders</dt><dd>{report.successful}</dd></div>
         <div><dt>Average order value</dt><dd>{money(report.average)}</dd></div>
         <div><dt>Buyers with multiple orders in range</dt><dd>{report.repeatBuyerRate === null ? "—" : `${(100 * report.repeatBuyerRate).toFixed(1)}%`}</dd></div>
@@ -40,7 +42,7 @@ export default async function Analytics({ searchParams }: { searchParams: { from
         <div><dt>Beat records created this week (UTC)</dt><dd>{report.uploadsThisWeek}</dd></div>
         <div><dt>Beat records created this month (UTC)</dt><dd>{report.uploadsThisMonth}</dd></div>
       </dl>
-      <p className="text-sm text-lo">Revenue uses GBP orders that are still marked paid. Refunds are grouped by order creation date. Older refunds may have no recorded amount. Processing fees are unavailable.</p>
+      <p className="text-sm text-lo">Revenue uses GBP orders that are still marked paid. Refunds are grouped by order creation date. Older refunds may have no recorded amount. Fee totals cover reconciled GBP beat orders with matching Stripe balance records.</p>
       <p className="text-sm text-lo">Breakdowns use current genre and collection assignments. A licence counts once in each collection its beat belongs to.</p>
       <section className="space-y-3 rounded-xs border border-line p-4">
         <h2 className="font-bold">Opt-in customer journey</h2>
@@ -51,6 +53,8 @@ export default async function Analytics({ searchParams }: { searchParams: { from
           <div><dt>Previews played</dt><dd>{journey.totals.preview ?? 0}</dd></div>
           <div><dt>Demo download clicks</dt><dd>{journey.totals.demo ?? 0}</dd></div>
           <div><dt>Adds to cart</dt><dd>{journey.totals.add_to_cart ?? 0}</dd></div>
+          <div><dt>Completed opt-in beat checkouts</dt><dd>{journey.totals.purchase ?? 0}</dd></div>
+          <div><dt>Measured browsers with a completed beat checkout</dt><dd>{journey.purchaseRate === null ? "—" : `${(journey.purchaseRate * 100).toFixed(1)}%`}</dd></div>
           <div><dt>Checkout starts</dt><dd>{journey.totals.checkout_start ?? 0}</dd></div>
           <div><dt>Browsers that started checkout</dt><dd>{journey.checkoutRate === null ? "—" : `${(journey.checkoutRate * 100).toFixed(1)}%`}</dd></div>
         </dl>
