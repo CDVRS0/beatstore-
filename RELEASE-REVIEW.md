@@ -23,6 +23,14 @@ For an isolated checkout rehearsal use Stripe test keys and an endpoint subscrib
 
 The existing R2 configuration defaults to one bucket. To isolate deliverables, copy and verify the existing full-resolution objects in a private R2 bucket using the same keys; grant the uploader and downloads signer access there. Configure `R2_PRIVATE_BUCKET_NAME` only once those objects are available. Verify signed downloads and public preview URLs, then remove any public access to originals as an approved storage operation. Test tagged-demo downloads for older records and review any nonstandard preview keys. Never use real audio in the isolated preview without permission.
 
+## Verification
+
+- Production build and TypeScript checks passed.
+- PostgreSQL 16 accepted all four additive scripts against the previous schema. Prisma schema diff reported no drift.
+- Chromium at 390px and 1440px verified homepage navigation, reference-tag search, licence comparison and page overflow.
+- The isolated database checks verified draft visibility, protected admin pages and CSV access, newsletter consent, service enquiry persistence, payment signature validation, concurrent delivery of duplicate signed events, and checkout rejection for reserved and sold exclusive inventory.
+- Local fixtures were removed after testing. Stripe-hosted payment completion, private R2 object delivery, transactional email delivery and production performance remain to be verified with provider test credentials.
+
 ## Rollback
 
 Redeploy the previous application revision and retain the additive database tables and columns. Reconcile Stripe sessions created during the rollout against Stripe before rolling back checkout. Keep the originals available until the storage cutover and rollback window have been verified. If a rollback would return the application to a public bucket, keep the storage restriction and restore the private-bucket-aware R2 helper or disable affected fulfilment until resolved. Roll back application code without dropping customer, order, newsletter or collection data.
