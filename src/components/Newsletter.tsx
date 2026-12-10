@@ -5,21 +5,23 @@ import toast from "react-hot-toast";
 
 export default function Newsletter() {
   const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email) return;
+    if (!email || !consent) return;
     setLoading(true);
     try {
       const res = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, consent }),
       });
       if (!res.ok) throw new Error();
-      toast.success("You're on the list.");
+      toast.success("Signup request received.");
       setEmail("");
+      setConsent(false);
     } catch {
       toast.error("Couldn't sign you up — try again.");
     } finally {
@@ -31,8 +33,14 @@ export default function Newsletter() {
     <div>
       <div className="text-xs font-bold uppercase tracking-wider text-lo">Stay in the loop</div>
       <p className="mt-3 text-sm text-lo">New drops, discounts, and behind-the-scenes first.</p>
-      <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
+      <form onSubmit={handleSubmit} className="mt-3 space-y-2">
+        <label className="flex items-start gap-2 text-sm text-lo">
+          <input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+          Send me CDVLABS news and offers. I can unsubscribe at any time.
+        </label>
+        <div className="flex gap-2">
         <input
+          aria-label="Newsletter email address"
           type="email"
           required
           value={email}
@@ -46,6 +54,7 @@ export default function Newsletter() {
         >
           Join
         </button>
+        </div>
       </form>
     </div>
   );

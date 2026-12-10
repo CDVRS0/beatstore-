@@ -87,13 +87,13 @@ export async function sendContactNotification(params: { name: string; email: str
   );
 }
 
-export async function sendNewsletterWelcome(to: string) {
+export async function sendNewsletterWelcome(to: string, token: string) {
   return sendWithFallback(() =>
     resend!.emails.send({
       from: FROM,
       to,
       subject: `Welcome to ${SITE_NAME}`,
-      html: `<p style="font-family:Arial,sans-serif;">You're in. New beat drops and exclusive discounts land in your inbox first. Browse the shop: <a href="${SITE_URL}/shop">${SITE_URL}/shop</a></p>`,
+      html: `<p style="font-family:Arial,sans-serif;">You're in. New beat drops and exclusive discounts land in your inbox first. Browse the shop: <a href="${SITE_URL}/shop">${SITE_URL}/shop</a></p><p><a href="${SITE_URL}/newsletter/unsubscribe/${token}">Unsubscribe</a></p>`,
     })
   );
 }

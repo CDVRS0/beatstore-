@@ -53,7 +53,7 @@ export async function GET(req: Request, { params }: { params: { token: string } 
       <p class="sub">${escapeHtml(item.licenseName)} · Links expire ${item.downloadExpiresAt.toDateString()}</p>
       ${links
         .map(
-          (l) => `<a class="file" href="${l.url}" download>
+          (l) => `<a class="file" href="${escapeHtml(l.url)}" download>
             <span>${escapeHtml(l.fileName)}</span>
             <span class="kind">${l.kind} ↓</span>
           </a>`
@@ -63,7 +63,7 @@ export async function GET(req: Request, { params }: { params: { token: string } 
   </body>
   </html>`;
 
-  return new NextResponse(html, { headers: { "Content-Type": "text/html" } });
+  return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex" } });
 }
 
 function escapeHtml(str: string) {

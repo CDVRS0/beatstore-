@@ -7,6 +7,7 @@ import { useCartStore } from "@/context/CartContext";
 
 const NAV = [
   { href: "/shop", label: "Shop" },
+  { href: "/services", label: "Services" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ];
@@ -33,6 +34,7 @@ export default function Header() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search the beat store"
             placeholder="Search beats, genres, tags…"
             className="w-full max-w-md rounded-xs border border-line bg-panel px-4 py-2 text-sm text-hi placeholder:text-lo focus:border-blue"
           />
@@ -64,7 +66,7 @@ export default function Header() {
           >
             Account
           </Link>
-          <button className="md:hidden text-hi" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu">
+          <button className="md:hidden text-hi" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu" aria-expanded={menuOpen}>
             ☰
           </button>
         </div>
@@ -76,7 +78,8 @@ export default function Header() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search beats…"
+              aria-label="Search the beat store"
+            placeholder="Search beats…"
               className="w-full rounded-xs border border-line bg-panel px-4 py-2 text-sm text-hi placeholder:text-lo"
             />
           </form>

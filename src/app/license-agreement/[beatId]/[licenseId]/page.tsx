@@ -16,7 +16,7 @@ export default async function LicenseAgreementPage({
   });
 
   if (!license || license.beatId !== params.beatId) notFound();
-  if (license.beat.exclusiveSold) notFound();
+  if (license.beat.status !== "PUBLISHED" || license.beat.exclusiveSold) notFound();
 
   const artworkUrl = license.beat.artworkKey ? publicUrl(license.beat.artworkKey) : null;
 

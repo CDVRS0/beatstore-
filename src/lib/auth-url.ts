@@ -20,6 +20,6 @@ if (!normalize(process.env.AUTH_URL)) {
   process.env.AUTH_URL = authUrl;
 }
 
-if (!normalize(process.env.NEXTAUTH_SECRET)) {
+if (process.env.NODE_ENV !== "production" && !normalize(process.env.NEXTAUTH_SECRET)) {
   process.env.NEXTAUTH_SECRET = "dev-secret-change-me";
 }

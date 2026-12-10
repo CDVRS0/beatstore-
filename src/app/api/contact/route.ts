@@ -1,15 +1,27 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { z } from "zod";
 import { sendContactNotification } from "@/lib/email";
+import { services } from "@/lib/services";
+
+const contact = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().email().max(254),
+  message: z.string().trim().min(1).max(4000),
+  subject: z.string().refine((value) => services.some(({ name }) => name === value)).optional(),
+  reference: z.union([z.literal(""), z.string().url().max(2048).regex(/^https?:\/\//i)]).optional(),
+});
 
 export async function POST(req: Request) {
-  const { name, email, message, subject } = await req.json();
-  if (!name || !email || !message) {
-    return NextResponse.json({ error: "Name, email, and message are required" }, { status: 400 });
+  const parsed = contact.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Check the contact details and reference link" }, { status: 400 });
   }
 
-  await prisma.contactMessage.create({ data: { name, email, message, subject } });
-  sendContactNotification({ name, email, message }).catch(() => {});
+  const { name, email, message, subject, reference } = parsed.data;
+  const fullMessage = reference && subject ? `${message}\n\nReference track: ${reference}` : message;
+  await prisma.contactMessage.create({ data: { name, email, message: fullMessage, subject } });
+  await sendContactNotification({ name, email, message: fullMessage }).catch(() => {});
 
   return NextResponse.json({ ok: true });
 }

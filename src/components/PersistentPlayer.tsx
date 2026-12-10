@@ -5,8 +5,9 @@ import Image from "next/image";
 import { usePlayerStore } from "@/context/PlayerContext";
 
 export default function PersistentPlayer() {
-  const { track, isPlaying, toggle, close } = usePlayerStore();
+  const { track, isPlaying, toggle, close, seekRequest } = usePlayerStore();
   const audioRef = useRef<HTMLAudioElement>(null);
+  const [volume, setVolume] = useState(1);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const countedRef = useRef<string | null>(null);
@@ -14,11 +15,13 @@ export default function PersistentPlayer() {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !track) return;
-    if (audio.src !== track.previewUrl) {
+    if (audio.getAttribute("src") !== track.previewUrl) {
       audio.src = track.previewUrl;
+      setProgress(0);
+      setDuration(0);
       countedRef.current = null;
     }
-    if (isPlaying) audio.play().catch(() => {});
+    if (isPlaying) audio.play().catch(() => usePlayerStore.getState().pause());
     else audio.pause();
   }, [track, isPlaying]);
 
@@ -26,7 +29,7 @@ export default function PersistentPlayer() {
     const audio = audioRef.current;
     if (!audio) return;
     setProgress(audio.currentTime);
-    setDuration(audio.duration || 0);
+    setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
 
     // count a play once the listener has heard at least 5s of the preview
     if (track && audio.currentTime > 5 && countedRef.current !== track.beatId) {
@@ -35,36 +38,40 @@ export default function PersistentPlayer() {
     }
   }
 
-  function seek(e: React.MouseEvent<HTMLDivElement>) {
+  useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !duration) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const pct = (e.clientX - rect.left) / rect.width;
-    audio.currentTime = pct * duration;
+    if (!audio || !seekRequest || seekRequest.beatId !== track?.beatId) return;
+    const apply = () => {
+      if (Number.isFinite(audio.duration)) audio.currentTime = audio.duration * seekRequest.fraction;
+      usePlayerStore.setState({ seekRequest: null });
+    };
+    if (audio.readyState >= 1) apply();
+    else audio.addEventListener("loadedmetadata", apply, { once: true });
+    return () => audio.removeEventListener("loadedmetadata", apply);
+  }, [seekRequest, track]);
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume;
+  }, [track, volume]);
+
+  function seek(seconds: number) {
+    const audio = audioRef.current;
+    if (audio && duration) audio.currentTime = Math.max(0, Math.min(duration, seconds));
   }
 
   if (!track) return null;
-
-  const pct = duration ? (progress / duration) * 100 : 0;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-panel/95 backdrop-blur">
       <audio
         ref={audioRef}
         onTimeUpdate={handleTimeUpdate}
+        onLoadedMetadata={handleTimeUpdate}
         onEnded={() => usePlayerStore.setState({ isPlaying: false })}
       />
-      <div
-        className="h-1 w-full cursor-pointer bg-line"
-        onClick={seek}
-        role="slider"
-        aria-label="Seek"
-        aria-valuemin={0}
-        aria-valuemax={duration}
-        aria-valuenow={progress}
-      >
-        <div className="h-full bg-blue" style={{ width: `${pct}%` }} />
-      </div>
+      <input type="range" className="block h-5 w-full accent-blue" aria-label="Preview position"
+        min={0} max={duration || 1} step={0.1} value={Math.min(duration, progress)}
+        onChange={(event) => seek(Number(event.target.value))} disabled={!duration} />
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 md:px-8">
         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xs bg-panel2">
           {track.artworkUrl && (
@@ -84,6 +91,9 @@ export default function PersistentPlayer() {
             {formatTime(progress)} / {formatTime(duration)}
           </div>
         </div>
+        <button type="button" onClick={() => seek(progress + 10)} disabled={!duration} aria-label="Skip forward 10 seconds" className="text-xs text-hi">+10s</button>
+        <input type="range" aria-label="Volume" min={0} max={1} step={0.05} value={volume}
+          onChange={(event) => setVolume(Number(event.target.value))} className="w-12 accent-blue sm:w-20" />
         <button onClick={close} className="text-lo hover:text-hi" aria-label="Close player">
           ✕
         </button>

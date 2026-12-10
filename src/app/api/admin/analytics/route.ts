@@ -1,0 +1,29 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { salesReport } from "@/lib/sales-report";
+
+export const dynamic = "force-dynamic";
+
+function csvCell(value: string | number) {
+  const text = String(value);
+  const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+export async function GET(request: Request) {
+  const session = await getServerSession(authOptions);
+  if ((session?.user as { role?: string })?.role !== "admin") return new Response(null, { status: 401 });
+  const { searchParams } = new URL(request.url);
+  const report = await salesReport(searchParams.get("from"), searchParams.get("to"));
+  const rows = [
+    ["Metric", "Label", "Value"],
+    ["Revenue GBP", "Total paid orders", (report.gross / 100).toFixed(2)],
+    ["Orders", "Successful orders", report.successful],
+    ...report.monthly.map(([month, amount]) => ["Monthly revenue GBP", month, (amount / 100).toFixed(2)]),
+    ...report.licences.map(([licence, amount]) => ["Licence line-item GBP", licence, (amount / 100).toFixed(2)]),
+    ...report.sales.map(({ title, count }) => ["Top beat licences sold", title, count]),
+  ];
+  return new Response(rows.map((row) => row.map(csvCell).join(",")).join("\r\n"), {
+    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="cdvlabs-sales.csv"', "Cache-Control": "private, no-store" },
+  });
+}

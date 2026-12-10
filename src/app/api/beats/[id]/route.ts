@@ -1,3 +1,5 @@
+import { Prisma } from "@prisma/client";
+import { z } from "zod";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -25,7 +27,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 // Public: increments play count. Called by the player once a preview has played for a few seconds.
 export async function PATCH(_req: Request, { params }: { params: { id: string } }) {
   await prisma.beat
-    .update({ where: { id: params.id }, data: { playCount: { increment: 1 } } })
+    .updateMany({ where: { id: params.id, status: "PUBLISHED" }, data: { playCount: { increment: 1 } } })
     .catch(() => {});
   return NextResponse.json({ ok: true });
 }
@@ -34,7 +36,13 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  const metadata = z.object({
+    seoTitle: z.string().trim().max(100).optional(),
+    seoDescription: z.string().trim().max(240).optional(),
+  }).safeParse(body);
+  if (!metadata.success) return NextResponse.json({ error: "Invalid beat metadata" }, { status: 400 });
+  const { seoTitle, seoDescription } = metadata.data;
   const {
     title,
     description,
@@ -56,6 +64,8 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     data: {
       ...(title !== undefined && { title }),
       ...(description !== undefined && { description }),
+      ...(seoTitle !== undefined && { seoTitle: seoTitle || null }),
+      ...(seoDescription !== undefined && { seoDescription: seoDescription || null }),
       ...(bpm !== undefined && { bpm }),
       ...(key !== undefined && { key }),
       ...(genre !== undefined && { genre }),
@@ -72,7 +82,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   if (Array.isArray(licenses)) {
     for (const l of licenses) {
       await prisma.license.update({
-        where: { id: l.id },
+        where: { id: l.id, beatId: params.id },
         data: { price: l.price },
       });
     }
@@ -88,13 +98,21 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   const beat = await prisma.beat.findUnique({ where: { id: params.id }, include: { files: true } });
   if (!beat) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  // best-effort cleanup of stored files; ignore individual failures
+  try {
+    await prisma.beat.delete({ where: { id: params.id } });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+      return NextResponse.json({ error: "This beat has order history. Move it to draft to remove it from the store." }, { status: 409 });
+    }
+    throw error;
+  }
+
+  // Remove storage objects after the database confirms the beat can be deleted.
   await Promise.all([
     ...(beat.artworkKey ? [deleteObject(beat.artworkKey).catch(() => {})] : []),
     ...(beat.previewKey ? [deleteObject(beat.previewKey).catch(() => {})] : []),
     ...beat.files.map((f) => deleteObject(f.storageKey).catch(() => {})),
   ]);
 
-  await prisma.beat.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
 }

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
@@ -8,25 +9,28 @@ export const dynamic = "force-dynamic";
 import { toBeatCard } from "@/lib/beat-helpers";
 import { getSiteUrl } from "@/lib/utils";
 import WaveformPlayer from "@/components/WaveformPlayer";
-import LicenseCard from "@/components/LicenseCard";
+import LicenseComparison from "@/components/LicenseComparison";
 import BeatCard from "@/components/BeatCard";
 import ShareButtons from "@/components/ShareButtons";
 import WishlistButton from "@/components/WishlistButton";
 
-async function getBeat(slug: string) {
-  return prisma.beat.findUnique({
+const getBeat = cache((slug: string) => prisma.beat.findUnique({
     where: { slug },
     include: { licenses: { orderBy: { sortOrder: "asc" } } },
-  });
-}
+  }));
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const beat = await getBeat(params.slug);
-  if (!beat) return {};
+  if (!beat || beat.status !== "PUBLISHED") return {};
+  const title = beat.seoTitle || beat.title;
+  const description = beat.seoDescription || beat.description || `${beat.genre} beat, ${beat.bpm} BPM, ${beat.key}. Produced by CDVRS.`;
   return {
-    title: beat.title,
-    description: beat.description || `${beat.genre} beat, ${beat.bpm} BPM, ${beat.key}. Produced by CDVRS.`,
+    title,
+    alternates: { canonical: `${getSiteUrl()}/beats/${beat.slug}` },
+    description,
     openGraph: {
+      title,
+      description,
       images: beat.artworkKey ? [publicUrl(beat.artworkKey)] : [],
     },
   };
@@ -40,8 +44,13 @@ export default async function BeatDetailPage({ params }: { params: { slug: strin
     where: {
       status: "PUBLISHED",
       id: { not: beat.id },
-      OR: [{ genre: beat.genre }, { mood: beat.mood }],
+      OR: [
+        { genre: { equals: beat.genre, mode: "insensitive" } },
+        { mood: { equals: beat.mood, mode: "insensitive" } },
+        { tags: { hasSome: beat.tags } },
+      ],
     },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     take: 4,
     include: { licenses: { select: { price: true } } },
   });
@@ -50,8 +59,27 @@ export default async function BeatDetailPage({ params }: { params: { slug: strin
   const previewUrl = beat.previewKey ? publicUrl(beat.previewKey) : null;
   const siteUrl = getSiteUrl();
 
+  const product = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: beat.title,
+    url: `${siteUrl}/beats/${beat.slug}`,
+    description: beat.description || `${beat.genre} beat, ${beat.bpm} BPM, ${beat.key}.`,
+    ...(artworkUrl && { image: artworkUrl }),
+    offers: beat.exclusiveSold || !beat.licenses.length ? undefined : beat.licenses.map((license) => ({
+      "@type": "Offer",
+      name: license.name,
+      price: license.price.toFixed(2),
+      priceCurrency: "GBP",
+      availability: "https://schema.org/InStock",
+      url: `${siteUrl}/license-agreement/${beat.id}/${license.id}`,
+    })),
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-8">
+      <script type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(product).replace(/</g, "\\u003c") }} />
       <div className="grid gap-8 md:grid-cols-[280px_1fr]">
         <div>
           <div className="relative aspect-square w-full overflow-hidden rounded-xs border border-line bg-panel2">
@@ -106,27 +134,7 @@ export default async function BeatDetailPage({ params }: { params: { slug: strin
             This beat's exclusive rights have been purchased and it is no longer available for licensing.
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {beat.licenses.map((license, i) => (
-              <LicenseCard
-                key={license.id}
-                beatId={beat.id}
-                highlight={i === Math.min(2, beat.licenses.length - 1)}
-                license={{
-                  id: license.id,
-                  name: license.name,
-                  price: Number(license.price),
-                  fileFormats: license.fileFormats,
-                  streamLimit: license.streamLimit,
-                  distributionLimit: license.distributionLimit,
-                  musicVideos: license.musicVideos,
-                  performanceRights: license.performanceRights,
-                  commercialUse: license.commercialUse,
-                  isExclusive: license.isExclusive,
-                }}
-              />
-            ))}
-          </div>
+          <LicenseComparison beatId={beat.id} licenses={beat.licenses} />
         )}
       </section>
 

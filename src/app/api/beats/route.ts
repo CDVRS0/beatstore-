@@ -33,6 +33,8 @@ export async function GET(req: Request) {
 const createSchema = z.object({
   title: z.string().min(1),
   description: z.string().optional(),
+  seoTitle: z.string().trim().max(100).optional(),
+  seoDescription: z.string().trim().max(240).optional(),
   bpm: z.number().int().positive(),
   key: z.string().min(1),
   genre: z.string().min(1),
@@ -71,6 +73,8 @@ export async function POST(req: Request) {
       slug,
       title: data.title,
       description: data.description,
+      seoTitle: data.seoTitle || null,
+      seoDescription: data.seoDescription || null,
       bpm: data.bpm,
       key: data.key,
       genre: data.genre,

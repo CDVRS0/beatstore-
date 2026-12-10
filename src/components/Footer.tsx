@@ -32,7 +32,7 @@ export default function Footer() {
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link href="/shop" className="text-lo hover:text-hi">All beats</Link></li>
               <li><Link href="/shop?sort=featured" className="text-lo hover:text-hi">Featured</Link></li>
-              <li><Link href="/shop?sort=bestsellers" className="text-lo hover:text-hi">Best sellers</Link></li>
+              <li><Link href="/shop?sort=popular" className="text-lo hover:text-hi">Most played</Link></li>
               <li><Link href="/shop?sort=new" className="text-lo hover:text-hi">Recently added</Link></li>
             </ul>
           </div>

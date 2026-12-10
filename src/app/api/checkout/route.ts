@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -9,12 +10,12 @@ import { publicUrl } from "@/lib/r2";
 import { getSiteUrl } from "@/lib/utils";
 
 const schema = z.object({
-  email: z.string().email(),
-  items: z.array(z.object({ beatId: z.string(), licenseId: z.string() })).min(1),
+  email: z.string().trim().email().max(254),
+  items: z.array(z.object({ beatId: z.string(), licenseId: z.string() })).min(1).max(30),
 });
 
 export async function POST(req: Request) {
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid checkout payload" }, { status: 400 });
@@ -27,7 +28,9 @@ export async function POST(req: Request) {
     include: { beat: true },
   });
 
-  if (licenses.length !== items.length) {
+  if (licenses.length !== items.length || licenses.some((license) =>
+    license.beat.status !== "PUBLISHED" || !items.some((item) => item.licenseId === license.id && item.beatId === license.beatId)
+  )) {
     return NextResponse.json({ error: "One or more items are no longer available" }, { status: 400 });
   }
 
@@ -48,29 +51,60 @@ export async function POST(req: Request) {
   const downloadExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const siteUrl = getSiteUrl();
 
-  const order = await prisma.order.create({
-    data: {
-      orderNumber,
-      customerId,
-      customerEmail: email,
-      status: "PENDING",
-      subtotal,
-      total: subtotal,
-      items: {
-        create: licenses.map((l) => ({
-          beatId: l.beatId,
-          licenseId: l.id,
-          beatTitle: l.beat.title,
-          licenseName: l.name,
-          price: l.price,
-          downloadExpiresAt,
-        })),
+  const beatIds = [...new Set(licenses.map((license) => license.beatId))];
+  const exclusiveBeatIds = licenses.filter((license) => license.isExclusive).map((license) => license.beatId);
+  if (exclusiveBeatIds.some((beatId) => licenses.filter((license) => license.beatId === beatId).length > 1)) {
+    return NextResponse.json({ error: "Choose one licence when purchasing exclusive rights." }, { status: 400 });
+  }
+
+  const order = await prisma.$transaction(async (tx) => {
+    // Serialize checkout admission and fulfilment for the same beats.
+    const locked = await tx.$queryRaw<{ id: string; exclusiveSold: boolean; status: string }[]>`
+      SELECT "id", "exclusiveSold", "status" FROM "Beat"
+      WHERE "id" IN (${Prisma.join(beatIds)}) ORDER BY "id" FOR UPDATE
+    `;
+    if (locked.length !== beatIds.length || locked.some((beat) => beat.exclusiveSold || beat.status !== "PUBLISHED")) return null;
+    const activeConflict = await tx.orderItem.findFirst({
+      where: {
+        beatId: { in: beatIds },
+        order: {
+          status: "PENDING",
+          OR: [
+            { stripeSessionId: { not: null } },
+            { createdAt: { gte: new Date(Date.now() - 25 * 60 * 60 * 1000) } },
+          ],
+        },
+        OR: [{ license: { isExclusive: true } }, { beatId: { in: exclusiveBeatIds } }],
       },
-    },
+      select: { id: true },
+    });
+    if (activeConflict) return null;
+    return tx.order.create({
+      data: {
+        orderNumber,
+        customerId,
+        customerEmail: email,
+        status: "PENDING",
+        subtotal,
+        total: subtotal,
+        items: {
+          create: licenses.map((l) => ({
+            beatId: l.beatId,
+            licenseId: l.id,
+            beatTitle: l.beat.title,
+            licenseName: l.name,
+            price: l.price,
+            downloadExpiresAt,
+          })),
+        },
+      },
+    });
   });
+  if (!order) return NextResponse.json({ error: "A beat is unavailable or reserved in another checkout. Try again later." }, { status: 409 });
 
   const checkoutSession = await stripe.checkout.sessions.create({
     mode: "payment",
+    expires_at: Math.floor(Date.now() / 1000) + 35 * 60,
     customer_email: email,
     line_items: licenses.map((l) => ({
       price_data: {
@@ -84,7 +118,7 @@ export async function POST(req: Request) {
       quantity: 1,
     })),
     metadata: { orderId: order.id, orderNumber },
-    success_url: `${siteUrl}/order/success?order=${orderNumber}`,
+    success_url: `${siteUrl}/order/success?order=${orderNumber}&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${siteUrl}/cart`,
   });
 

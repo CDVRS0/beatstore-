@@ -39,6 +39,8 @@ model Beat {
   slug        String     @unique
   title       String
   description String?    @db.Text
+  seoTitle String?
+  seoDescription String?
 
   artworkKey  String? // R2 object key (public)
   previewKey  String? // tagged/watermarked mp3 (public)
@@ -61,6 +63,7 @@ model Beat {
   licenses    License[]
   orderItems  OrderItem[]
   wishlistedBy WishlistItem[]
+  collections CollectionBeat[]
 
   @@index([genre])
   @@index([mood])
@@ -200,8 +203,11 @@ model WishlistItem {
 
 model NewsletterSubscriber {
   id        String   @id @default(cuid())
-  email     String   @unique
-  createdAt DateTime @default(now())
+  email            String    @unique
+  createdAt        DateTime  @default(now())
+  consentAt        DateTime?
+  unsubscribedAt   DateTime?
+  unsubscribeToken String?  @unique
 }
 
 model ContactMessage {
@@ -211,4 +217,35 @@ model ContactMessage {
   subject   String?
   message   String   @db.Text
   createdAt DateTime @default(now())
+}
+
+model Collection {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String   @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  beats       CollectionBeat[]
+}
+
+model CollectionBeat {
+  collectionId String
+  beatId       String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  beat         Beat       @relation(fields: [beatId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, beatId])
+  @@index([beatId])
+}
+
+model GrowthGoals {
+  id                 String @id
+  minimumBeats       Int
+  stretchBeats       Int
+  weeklyUploads      Int
+  licensingGbp       Int
+  engineeringGbp     Int
+  customGbp          Int
+  productsGbp        Int
 }

@@ -2,6 +2,8 @@ import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } fro
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const BUCKET = process.env.R2_BUCKET_NAME || "cdvrs-beat-store";
+// Enable after copying existing deliverables to a verified private bucket.
+const PRIVATE_BUCKET = process.env.R2_PRIVATE_BUCKET_NAME || BUCKET;
 
 export const r2 = new S3Client({
   region: "auto",
@@ -12,16 +14,20 @@ export const r2 = new S3Client({
   },
 });
 
+function bucketFor(key: string) {
+  return /^beats\/[^/]+\/files\//.test(key) ? PRIVATE_BUCKET : BUCKET;
+}
+
 /** Returns a short-lived URL the admin's browser can PUT a file to directly. */
 export async function getUploadUrl(key: string, contentType: string) {
-  const command = new PutObjectCommand({ Bucket: BUCKET, Key: key, ContentType: contentType });
+  const command = new PutObjectCommand({ Bucket: bucketFor(key), Key: key, ContentType: contentType });
   return getSignedUrl(r2, command, { expiresIn: 60 * 5 }); // 5 minutes
 }
 
 /** Returns a short-lived URL to fetch a private object (e.g. full-res deliverables). */
 export async function getDownloadUrl(key: string, fileName?: string, expiresInSeconds = 60 * 15) {
   const command = new GetObjectCommand({
-    Bucket: BUCKET,
+    Bucket: PRIVATE_BUCKET,
     Key: key,
     ResponseContentDisposition: fileName ? `attachment; filename="${fileName}"` : undefined,
   });
@@ -29,7 +35,7 @@ export async function getDownloadUrl(key: string, fileName?: string, expiresInSe
 }
 
 export async function deleteObject(key: string) {
-  await r2.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key }));
+  await r2.send(new DeleteObjectCommand({ Bucket: bucketFor(key), Key: key }));
 }
 
 /** Public URL for objects stored in the public-facing prefix (artwork, tagged previews). */
@@ -42,4 +48,13 @@ export function publicUrl(key: string) {
 export function buildKey(beatId: string, folder: "artwork" | "preview" | "files", fileName: string) {
   const safe = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
   return `beats/${beatId}/${folder}/${Date.now()}-${safe}`;
+}
+
+export function getTaggedDemoUrl(key: string) {
+  const command = new GetObjectCommand({
+    Bucket: BUCKET,
+    Key: key,
+    ResponseContentDisposition: 'attachment; filename="cdvlabs-tagged-demo.mp3"',
+  });
+  return getSignedUrl(r2, command, { expiresIn: 60 });
 }

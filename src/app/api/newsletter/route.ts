@@ -1,20 +1,25 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { sendNewsletterWelcome } from "@/lib/email";
 
+const signup = z.object({ email: z.string().trim().email().max(254), consent: z.literal(true) });
+
 export async function POST(req: Request) {
-  const { email } = await req.json();
-  if (!email || typeof email !== "string") {
-    return NextResponse.json({ error: "Valid email required" }, { status: 400 });
+  const result = signup.safeParse(await req.json().catch(() => null));
+  if (!result.success) {
+    return NextResponse.json({ error: "Valid email and marketing consent required" }, { status: 400 });
   }
 
-  await prisma.newsletterSubscriber.upsert({
-    where: { email },
-    create: { email },
-    update: {},
+  const email = result.data.email.toLowerCase();
+  const unsubscribeToken = randomUUID();
+  const consentAt = new Date();
+  const created = await prisma.newsletterSubscriber.createMany({
+    data: { email, consentAt, unsubscribeToken },
+    skipDuplicates: true,
   });
-
-  sendNewsletterWelcome(email).catch(() => {});
+  if (created.count) await sendNewsletterWelcome(email, unsubscribeToken);
 
   return NextResponse.json({ ok: true });
 }
