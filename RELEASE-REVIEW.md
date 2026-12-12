@@ -97,4 +97,12 @@ The rehearsal now runs on Neon and Vercel and is checked in Chrome; no local dep
 - Added additive script 013-purchase-contracts.sql for baseline databases without the live contract fields. It uses ADD COLUMN IF NOT EXISTS. Retain existing contract data; do not use Prisma db push to delete fields to silence drift.
 - Stripe, Cloudflare R2 and Resend dashboards currently require sign-in in Chrome. Hosted purchases, signed event replay, email delivery, private file contents, basket reminders, digital fulfilment and fee/refund reconciliation remain pending actual test provider configuration. No live transactions or campaign sends have been performed.
 
-The remote build/schema comparison of the restored contract code and Chrome checks remain to be recorded after the review branch is pushed. Production rollout still requires explicit approval.
+Validation of code commit 487d0ce801904343489e234ab75a1927f873edd4:
+
+- Applied 013 to the isolated branch; it preserved the existing nullable columns. Seeded two clearly labelled synthetic review beats and two test licences with non-binding test terms. Verification returned two beats, zero customers and zero orders. No real audio, licence agreement or customer data was copied.
+- Vercel deployment dpl_3mu65S81MaLUP3aiFMCYAxy6wrZ5 reached READY at https://beatstore-epx1l7auh-cdvrs-s-projects.vercel.app. Its build ran Prisma 5.20.0 generate, migrate diff with --exit-code, and the Next.js production build. The diff returned an empty migration; the build completed. This command override was scoped to that preview deployment.
+- Chrome verified the preview shop displays both synthetic beats, the standard beat detail and licence comparison load, and accepting the explicitly non-binding test fixture adds it to the cart. The restored legal-name field is labelled, and an attempted checkout without a legal name shows the expected validation message. No payment request was submitted.
+- Hosted Stripe test payment, signed event replay, private R2 file delivery, actual Resend receipt and reminder delivery, digital fulfilment and fee/refund reconciliation remain blocked on provider sign-in and test credentials. Stripe, Cloudflare and Resend sign-in tabs are prepared in Chrome. A preview NEXTAUTH_SECRET must also be configured before authenticated admin tests.
+- The isolated database is temporary and expires on 13 December 2026 at 15:17 UTC. Do not reuse its connection after expiry without verifying the branch. All Production environment variables and the live store remain unchanged.
+
+Production rollout still requires explicit approval. The MP3 commercial-use ambiguity remains unresolved; no agreement wording was changed.
