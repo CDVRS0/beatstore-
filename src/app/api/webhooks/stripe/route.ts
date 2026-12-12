@@ -67,7 +67,7 @@ export async function POST(req: Request) {
       const tracking = await tx.order.findUnique({ where: { id: orderId }, select: { checkoutVisitor: true } });
       const changed = await tx.order.updateMany({
         where: { id: orderId, status: "PENDING", stripeSessionId: session.id },
-        data: { status: "PAID", total: new Prisma.Decimal(paid).div(100), stripePaymentIntent: paymentIntent, checkoutVisitor: null },
+        data: { status: "PAID", paidAt: new Date(event.created * 1000), total: new Prisma.Decimal(paid).div(100), stripePaymentIntent: paymentIntent, checkoutVisitor: null },
       });
       if (!changed.count) return null;
       if (tracking?.checkoutVisitor) {

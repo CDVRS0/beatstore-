@@ -13,6 +13,7 @@ import { getSiteUrl } from "@/lib/utils";
 
 const schema = z.object({
   email: z.string().trim().email().max(254),
+  artistLegalName: z.string().trim().min(2).max(200),
   visitor: z.string().uuid().optional(),
   reminder: z.boolean().optional(),
   items: z.array(z.object({ beatId: z.string(), licenseId: z.string() })).min(1).max(30),
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid checkout payload" }, { status: 400 });
   }
-  const { email, items, visitor, reminder } = parsed.data;
+  const { email, artistLegalName, items, visitor, reminder } = parsed.data;
   const limited = await limitRequest(req, "checkout", email.toLowerCase(), 12, 10);
   if (limited) return NextResponse.json({ error: "Checkout is temporarily unavailable. Try again shortly." }, { status: limited.status, headers: { "Retry-After": limited.headers.get("Retry-After") ?? "600" } });
 
@@ -94,6 +95,7 @@ export async function POST(req: Request) {
         orderNumber,
         customerId,
         customerEmail: email,
+        artistLegalName,
         status: "PENDING",
         checkoutVisitor: tracked?.visitor,
         ...(reminder && basketReminderEnabled() && { basketReminder: { create: {} } }),
@@ -106,6 +108,7 @@ export async function POST(req: Request) {
             beatTitle: l.beat.title,
             licenseName: l.name,
             price: l.price,
+            agreementText: l.agreementText,
             downloadExpiresAt,
           })),
         },

@@ -22,7 +22,7 @@ The checkout continues to load prices from the database. The licence comparison 
 
 ## Database and deployment
 
-The repository previously used `prisma db push` and has no deployed Prisma migration history in source. The scripts under `prisma/changes/` deliberately use an additive SQL upgrade from that baseline. For an isolated database, create the original schema first. For existing deployments, take a backup, compare the deployed schema to the prior revision, and rehearse on an isolated copy. Apply 001 through 012 in order once using the database operator’s SQL client. Record each applied script in the deployment notes. Run Prisma schema diff after migration and before deploying the new application. Apply the scripts before switching traffic to this revision. Keep all original database and integration environment variables. Verify that the deployment sets a strong `NEXTAUTH_SECRET`. The application only supplies its development fallback outside production.
+The repository previously used `prisma db push` and has no deployed Prisma migration history in source. The scripts under `prisma/changes/` deliberately use an additive SQL upgrade from that baseline. For an isolated database, create the original schema first. For existing deployments, take a backup, compare the deployed schema to the prior revision, and rehearse on an isolated copy. Apply 001 through 013 in order once using the database operator’s SQL client. Script 013 preserves the nullable purchase-contract fields already present on the live database and is safe when those columns exist. Record each applied script in the deployment notes. Run Prisma schema diff after migration and before deploying the new application. Apply the scripts before switching traffic to this revision. Keep all original database and integration environment variables. Verify that the deployment sets a strong `NEXTAUTH_SECRET`. The application only supplies its development fallback outside production.
 
 For an isolated checkout rehearsal use Stripe test keys and an endpoint subscribed to completed, expired, async payment succeeded, async payment failed, and charge refunded. Reconcile old pending sessions against Stripe before rollout. Active or unreconciled sessions can reserve exclusive inventory. Orders completed through the old success URL format continue to use their receipt and account history. Check signed URL delivery and the receipt with test orders before publishing.
 
@@ -54,3 +54,47 @@ This branch adds no paid service or subscription. Hosting, PostgreSQL, R2 storag
 3. Verify consent withdrawal and the 90-day lookback for last recorded campaign attribution. Set a production data retention schedule.
 4. Verify approved campaign dispatch and delivery reporting against Resend. Verify opted-in basket reminders in test mode. Newsletter signup confirmation and resubscription remain follow-up work.
 5. Verify hosted digital checkout and signed file delivery using test provider credentials. Add custom social artwork and collection-specific metadata overrides.
+
+
+## Mac mini rehearsal — 12 December 2026
+
+### Verified locally
+
+- GitHub branch project-europe/store-growth resolves to f4118907c0e58e38cf0af22757cbcf0bf3bd5a2d. The Mac review checkout is on that revision.
+- All twelve SQL scripts, 001 through 012, are present under prisma/changes/. Their presence is confirmed; they have not been applied on this Mac.
+- The review checkout has only .env.example and no configured .env or .env.local. Relevant credentials were absent from the command environment.
+- The existing configuration in /Users/grindandghost/Downloads/CDVRS/beat-store/.env contains Stripe secret and publishable keys classified as LIVE by prefix. No usable test-key entries were found there. Credential values were not printed, copied, or committed.
+- That existing file contains database, R2, webhook and Resend settings, but their isolation is unverified. It does not define R2_PRIVATE_BUCKET_NAME. It is not suitable for the isolated rehearsal as currently verified.
+- No PostgreSQL, initdb, pg_ctl, psql, Docker, Podman or Colima installation was found in the checked local executable/application locations. Node, npm and Stripe CLI are available.
+
+### Execution evidence and blockers
+
+- npm ci --no-audit --no-fund was attempted against the checked-in package-lock.json. It failed with ENOSPC (no space left on device), before dependencies were installed completely. The partial ignored node_modules directory occupies about 281 MB.
+- df reported only 114 MiB available on the Mac data volume following the failed install. Free sufficient disk space before retrying dependency installation, provisioning disposable PostgreSQL, or running a production build.
+- No Mac build, migration rehearsal, Prisma diff, browser smoke check or provider transaction is claimed as passed. Cloud verification above remains historical evidence for this commit.
+- No production database, Stripe payment, R2 object, Resend email, Vercel configuration or deployment was changed by this Mac session. Licence wording was not changed.
+
+### Original Mac-only next steps (superseded by the online rehearsal below)
+
+1. Free disk space, retry npm ci, and provision disposable PostgreSQL bound to localhost. Use a new database containing synthetic fixtures only.
+2. Generate the prior baseline schema from revision 3bd289d, apply SQL changes 001 through 012 in numeric order, record each success, then run a Prisma schema diff against prisma/schema.prisma.
+3. Configure a git-ignored .env.local with test-only Stripe keys, an isolated webhook signing secret, separate test public/private R2 buckets and bucket-scoped credentials, a Resend test configuration and a controlled test inbox. Do not copy the existing live configuration. Keep optional delivery flags false until that test setup is verified. The existing .gitignore ignores .env.local; it does not ignore .env.test.
+4. Complete a hosted Stripe test purchase and verify one paid transition, actual receipt delivery, correct private-file contents, and no duplicate receipt on signed event replay. Test concurrent exclusive checkouts and rejection after sale.
+5. Verify cancelled-checkout popup and session reuse. In the isolated instance approve Basket reminders, enable both campaign and reminder flags, and verify one email for opted-in expiration and none without opt-in.
+6. Verify Stripe fee/refund reconciliation, digital-product fulfilment, approved campaign dispatch and Resend delivery reporting. Record provider evidence and any remaining failures here. Mock acceptance or a successful build does not establish inbox or R2 delivery.
+7. Production release still requires explicit approval. Resolve MP3 agreement ambiguity against saved production terms before changing licence wording.
+
+
+## Online provider rehearsal — 12 December 2026
+
+The rehearsal now runs on Neon and Vercel and is checked in Chrome; no local dependency installation is needed. The partial Mac node_modules installation was removed.
+
+- Created schema-only Neon branch cdvlabs-store-growth-test-20261212 (br-odd-sun-aidci4vv) in the existing Beatstore project. It contains no production data and expires automatically on 13 December 2026 at 15:17 UTC. Recreate it or extend its retention before resuming after expiry.
+- Applied SQL scripts 001 through 012 in numeric order on that test branch. All 47 SQL statements completed. Verification reported 23 public tables and zero customers, orders and beats.
+- Added DATABASE_URL as a Vercel Secret scoped only to Preview branch project-europe/store-growth. Production configuration remains separate. No connection-string value was printed or committed.
+- Ran Prisma 5.20.0 migrate diff remotely on Vercel against the migrated schema-only copy. At f411890 the comparison returned exit code 2 and proposed dropping Order.artistLegalName, Order.paidAt and OrderItem.agreementText. No diff SQL was executed. This shows the live schema contains purchase-contract additions beyond the original main baseline.
+- Restored those nullable fields and the purchase-contract behavior from GitHub revision fc280140: legal-name entry and validation on new checkout, accepted-agreement snapshot, paid timestamp on the existing single paid transition, and printable escaped contract details on the paid download page. Existing active sessions resume before requiring a new legal-name entry; no legal name is persisted in browser checkout-attempt storage. Licence wording is unchanged.
+- Added additive script 013-purchase-contracts.sql for baseline databases without the live contract fields. It uses ADD COLUMN IF NOT EXISTS. Retain existing contract data; do not use Prisma db push to delete fields to silence drift.
+- Stripe, Cloudflare R2 and Resend dashboards currently require sign-in in Chrome. Hosted purchases, signed event replay, email delivery, private file contents, basket reminders, digital fulfilment and fee/refund reconciliation remain pending actual test provider configuration. No live transactions or campaign sends have been performed.
+
+The remote build/schema comparison of the restored contract code and Chrome checks remain to be recorded after the review branch is pushed. Production rollout still requires explicit approval.

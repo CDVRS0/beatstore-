@@ -15,6 +15,7 @@ export default function CartPage() {
   const { items, removeItem, total } = useCartStore();
   const { data: session } = useSession();
   const [email, setEmail] = useState(session?.user?.email || "");
+  const [artistLegalName, setArtistLegalName] = useState("");
   const [loading, setLoading] = useState(false);
   const [canEmailReminder, setCanEmailReminder] = useState(false);
   const [emailReminder, setEmailReminder] = useState(false);
@@ -67,6 +68,10 @@ export default function CartPage() {
       window.location.assign(saved.url);
       return;
     }
+    if (artistLegalName.trim().length < 2 || artistLegalName.trim().length > 200) {
+      toast.error("Enter your full legal name for the license contract");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/checkout", {
@@ -74,6 +79,7 @@ export default function CartPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email,
+          artistLegalName: artistLegalName.trim(),
           reminder: canEmailReminder && emailReminder,
           visitor: analyticsPreference() === "off" ? undefined : analyticsPreference() ?? undefined,
           items: items.map((i) => ({ beatId: i.beatId, licenseId: i.licenseId })),
@@ -146,6 +152,21 @@ export default function CartPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@email.com"
+          className="w-full rounded-xs border border-line bg-panel px-4 py-3 text-sm text-hi placeholder:text-lo focus:border-blue"
+        />
+      </div>
+
+      <div className="mt-4">
+        <label htmlFor="checkout-legal-name" className="mb-1 block text-xs text-lo">Artist full legal name (for the license contract)</label>
+        <input
+          id="checkout-legal-name"
+          type="text"
+          required
+          maxLength={200}
+          autoComplete="name"
+          value={artistLegalName}
+          onChange={(event) => setArtistLegalName(event.target.value)}
+          placeholder="Your full legal name"
           className="w-full rounded-xs border border-line bg-panel px-4 py-3 text-sm text-hi placeholder:text-lo focus:border-blue"
         />
       </div>

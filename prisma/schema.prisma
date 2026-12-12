@@ -154,6 +154,8 @@ model Order {
   customer          Customer?   @relation(fields: [customerId], references: [id])
   customerEmail     String
   customerName      String?
+  artistLegalName   String?
+  paidAt            DateTime?
   status            OrderStatus @default(PENDING)
   stripeSessionId   String?     @unique
   stripePaymentIntent String?
@@ -188,6 +190,7 @@ model OrderItem {
   beatTitle         String // snapshot at time of sale
   licenseName       String // snapshot at time of sale
   price             Decimal  @db.Decimal(10, 2)
+  agreementText     String?  @db.Text // accepted terms at time of purchase
 
   downloadToken     String   @unique @default(cuid())
   downloadExpiresAt DateTime
