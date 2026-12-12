@@ -161,6 +161,8 @@ model Order {
   processingFee       Decimal?    @db.Decimal(10, 2)
   reconciledAt        DateTime?
   checkoutVisitor     String?
+  receiptAttemptedAt  DateTime?
+  receiptAcceptedAt   DateTime?
   subtotal          Decimal     @db.Decimal(10, 2)
   total             Decimal     @db.Decimal(10, 2)
   currency          String      @default("gbp")

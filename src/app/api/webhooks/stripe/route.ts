@@ -5,8 +5,7 @@ import { stripe } from "@/lib/stripe";
 import { handleDigitalProductSession } from "@/lib/digital-product-payments";
 import { sendRequestedBasketReminder } from "@/lib/basket-reminder";
 import { prisma } from "@/lib/prisma";
-import { sendOrderConfirmationEmail } from "@/lib/email";
-import { formatPrice, getSiteUrl } from "@/lib/utils";
+import { sendBeatOrderReceipt } from "@/lib/beat-order-receipt";
 
 export async function POST(req: Request) {
   const body = await req.text();
@@ -94,23 +93,10 @@ export async function POST(req: Request) {
     if (order === "unbound") return NextResponse.json({ error: "Session binding pending" }, { status: 503 });
     if (!order) return NextResponse.json({ received: true });
 
-    const siteUrl = getSiteUrl();
-    const items = order.items.map((item) => ({
-      beatTitle: item.beatTitle,
-      licenseName: item.licenseName,
-      price: formatPrice(Number(item.price)).replace("£", ""),
-      downloadUrl: `${siteUrl}/api/downloads/${item.downloadToken}`,
-    }));
-
     try {
-      await sendOrderConfirmationEmail({
-        to: order.customerEmail,
-        orderNumber: order.orderNumber,
-        total: formatPrice(Number(order.total)).replace("£", ""),
-        items,
-      });
-    } catch (err) {
-      console.error("Failed to send order confirmation email:", err);
+      await sendBeatOrderReceipt(order.id);
+    } catch (error) {
+      console.error("Failed to record beat receipt delivery", error);
     }
   }
 

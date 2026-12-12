@@ -33,6 +33,7 @@ export async function sendOrderConfirmationEmail(params: {
   total: string;
   items: OrderEmailItem[];
   expiryMessage?: string;
+  idempotencyKey?: string;
 }) {
   const { to, orderNumber, total, items } = params;
 
@@ -72,7 +73,7 @@ export async function sendOrderConfirmationEmail(params: {
       to,
       subject: `Your ${SITE_NAME} order #${orderNumber}`,
       html,
-    })
+    }, params.idempotencyKey ? { idempotencyKey: params.idempotencyKey } : undefined)
   );
 }
 
@@ -133,4 +134,8 @@ export async function sendBasketReminderEmail(params: { to: string; subject: str
     from: FROM, to: params.to, subject: params.subject,
     text: `${params.body}\n\nReview your checkout selections\n${SITE_URL}/cart/recover/${params.token}\n\nYou requested one checkout reminder. No follow-up is scheduled.`,
   }, { idempotencyKey: "basket-" + params.orderId });
+}
+
+export function receiptSendingConfigured() {
+  return Boolean(resend);
 }
