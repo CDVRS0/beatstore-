@@ -1,4 +1,6 @@
 import { Resend } from "resend";
+import { renderCampaignEmail } from "@/lib/campaign-email";
+import type { PreparedCampaignMedia } from "@/lib/campaign-media";
 import { getSiteUrl } from "@/lib/utils";
 
 const resendApiKey = process.env.RESEND_API_KEY?.trim();
@@ -108,12 +110,21 @@ export function campaignSendingEnabled() {
   return process.env.MARKETING_CAMPAIGNS_ENABLED === "true" && Boolean(resend);
 }
 
-export async function sendCampaignEmail(params: { to: string; subject: string; body: string; token: string; key: string }) {
+export async function sendCampaignEmail(params: { to: string; subject: string; body: string; token: string; key: string; media: PreparedCampaignMedia }) {
   if (!campaignSendingEnabled() || !resend) throw new Error("Campaign sending disabled");
-  const unsubscribeUrl = `${SITE_URL}/newsletter/unsubscribe/${params.token}`;
+  const unsubscribeUrl = `${SITE_URL}/newsletter/unsubscribe/${encodeURIComponent(params.token)}`;
+  const { presentation, attachments } = params.media;
+  const destinationUrl = SITE_URL + presentation.destinationPath;
   return resend.emails.send({
     from: FROM, to: params.to, subject: params.subject,
-    text: `${params.body}\n\nUnsubscribe\n${unsubscribeUrl}`,
+    text: `${params.body}\n\n${presentation.buttonLabel}\n${destinationUrl}\n\nUnsubscribe\n${unsubscribeUrl}`,
+    html: renderCampaignEmail({
+      subject: params.subject, body: params.body, buttonLabel: presentation.buttonLabel,
+      destinationUrl, unsubscribeUrl, logoSrc: "cid:cdvrs-logo",
+      artworkSrc: presentation.artworkKey ? "cid:beat-artwork" : undefined,
+      artworkAlt: presentation.beatTitle ?? params.subject,
+    }),
+    attachments,
     headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` },
   }, { idempotencyKey: params.key });
 }

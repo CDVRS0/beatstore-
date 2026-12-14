@@ -5,6 +5,7 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { campaignAudience, campaignConsent } from "@/lib/campaign-audience";
 import { campaignSendingEnabled, getCampaignEmailStatus, sendCampaignEmail } from "@/lib/email";
+import { prepareCampaignMedia } from "@/lib/campaign-media";
 import { prisma } from "@/lib/prisma";
 
 const path = "/admin/campaigns";
@@ -46,6 +47,9 @@ async function processDelivery(form: FormData) {
   const draft = await prisma.campaignDraft.findFirst({ where: { slug: campaign, approvedAt } });
   if (!draft) redirect(path + "?result=changed");
 
+  const media = await prepareCampaignMedia(draft.presentation).catch(() => null);
+  if (!media) redirect(path + "?result=artwork");
+
   const audience = await campaignAudience();
   const completed = await prisma.campaignDelivery.findMany({ where: scope, select: { subscriber: true } });
   const excluded = new Set(completed.map(({ subscriber }) => subscriber));
@@ -65,7 +69,7 @@ async function processDelivery(form: FormData) {
     const key = createHash("sha256").update(JSON.stringify(unique)).digest("hex");
     let providerId: string | undefined;
     try {
-      const response = await sendCampaignEmail({ to: recipient.email, subject: draft.subject, body: draft.body, token: recipient.unsubscribeToken, key });
+      const response = await sendCampaignEmail({ to: recipient.email, subject: draft.subject, body: draft.body, token: recipient.unsubscribeToken, key, media });
       providerId = response.data?.id;
     } catch {
       // Keep ambiguous sends claimed until reconciled with Resend.
