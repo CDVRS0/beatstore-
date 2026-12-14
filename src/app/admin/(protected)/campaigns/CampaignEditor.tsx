@@ -34,7 +34,7 @@ export default function CampaignEditor({ slug, label, draft, beats, siteUrl, sav
     buttonLabel: buttonLabel.trim() || "Listen / Buy beat",
     destinationUrl: siteUrl + (selected ? "/beats/" + encodeURIComponent(selected.slug) : "/shop"),
     unsubscribeUrl: "#unsubscribe-preview", logoSrc: siteUrl + "/brand/cdvrs-logo.png",
-    artworkSrc: useArtwork && selected?.hasArtwork ? siteUrl + "/api/admin/campaign-artwork?beatId=" + encodeURIComponent(selected.id) : undefined,
+    artworkSrc: useArtwork && selected?.hasArtwork ? (draft?.version && !dirty ? siteUrl + "/api/admin/campaign-artwork?campaign=" + slug + "&version=" + encodeURIComponent(draft.version) : siteUrl + "/api/admin/campaign-artwork?beatId=" + encodeURIComponent(selected.id)) : undefined,
     artworkAlt: selected?.title,
   }) : "";
   return <section className="space-y-2"><form action={saveAction} className="space-y-4 rounded-xs border border-line bg-panel p-4">
@@ -60,6 +60,7 @@ export default function CampaignEditor({ slug, label, draft, beats, siteUrl, sav
       <p className="break-all text-xs text-lo">Button destination: {siteUrl}{selected ? "/beats/" + encodeURIComponent(selected.slug) : "/shop"}</p>
       <div className="space-y-2">
         <h3 className="text-sm font-bold">Email preview{dirty ? " — unsaved edits" : ""}</h3>
+        {draft && !dirty && <a className="inline-block text-sm text-blue underline" href={"/api/admin/campaign-preview?campaign=" + slug} target="_blank" rel="noopener noreferrer">Open saved email preview</a>}
         <p className="text-xs text-lo">Includes your CDVRS logo. Images are embedded in sent emails; no store sign-in is needed to view them.</p>
         <iframe title={label + " email preview"} sandbox="allow-same-origin" srcDoc={preview} className="h-[850px] w-full rounded-lg border border-line bg-[#080a0f]" />
       </div>
