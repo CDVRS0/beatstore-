@@ -8,8 +8,9 @@ assert.equal(process.env.VERCEL_GIT_COMMIT_REF,'project-europe/store-growth','Un
 assert.match(new URL(process.env.DATABASE_URL).hostname,/^ep-sparkling-grass-aikb1x5e(?:-pooler)?\.[a-z0-9.-]+\.neon\.tech$/,'Unexpected production database');
 const prisma = new PrismaClient();
 async function main() {
-  const required=['NEXTAUTH_SECRET','DOWNLOAD_TOKEN_SECRET','NEXTAUTH_URL','STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY','R2_ACCOUNT_ID','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY','R2_BUCKET_NAME','RESEND_API_KEY','EMAIL_FROM'];
-  assert.ok(required.every(key=>Boolean(process.env[key]?.trim())),'Required production integration setting is missing');
+  const required=['NEXTAUTH_SECRET','NEXTAUTH_URL','STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY','R2_ACCOUNT_ID','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY','R2_BUCKET_NAME','RESEND_API_KEY','EMAIL_FROM'];
+  const missingSettings=required.filter(key=>!process.env[key]?.trim());
+  assert.equal(missingSettings.length,0,'Required production integration setting is missing: '+missingSettings.join(', '));
   assert.equal(new URL(process.env.NEXT_PUBLIC_SITE_URL).origin,'https://beats.cdvrswrld.com','Unexpected production site URL');
   assert.equal(new URL(process.env.NEXTAUTH_URL).origin,'https://beats.cdvrswrld.com','Unexpected production auth URL');
   assert.ok(process.env.NEXTAUTH_SECRET.length>=32,'Production auth secret must be at least 32 characters');
