@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import AnalyticsPreferences from "./AnalyticsPreferences";
 import Newsletter from "./Newsletter";
 
@@ -8,9 +9,9 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 md:px-8">
         <div className="grid gap-10 md:grid-cols-4">
           <div>
-            <div className="font-display text-lg font-bold text-hi">
-              CDVRS<span className="text-blue">.</span>
-            </div>
+            <Link href="/" aria-label="CDVRS home" className="inline-flex">
+              <Image src="/brand/cdvrs-logo.png" alt="CDVRS logo" width={96} height={96} className="h-24 w-24 object-contain" />
+            </Link>
             <p className="mt-3 max-w-xs text-sm text-lo">
               Beats made for artists building their own world. Lofi, amapiano, and miami bass, self-taught and
               self-owned. Create Your World.

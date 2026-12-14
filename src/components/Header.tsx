@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/context/CartContext";
@@ -26,8 +27,8 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-void/90 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3 md:px-8">
-        <Link href="/" className="font-display text-xl font-bold tracking-tight text-hi shrink-0">
-          CDVRS<span className="text-blue">.</span>
+        <Link href="/" aria-label="CDVRS home" className="flex shrink-0 items-center" onClick={() => setMenuOpen(false)}>
+          <Image src="/brand/cdvrs-logo.png" alt="CDVRS logo" width={56} height={56} priority className="h-14 w-14 object-contain" />
         </Link>
 
         <form onSubmit={handleSearch} className="hidden flex-1 md:block">
