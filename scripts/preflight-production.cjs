@@ -34,6 +34,7 @@ async function main() {
   assert.ok(file && cover,'Production artwork and deliverables must exist');
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY,{apiVersion:'2024-06-20'});
   const [account,endpoints] = await Promise.all([stripe.accounts.retrieve(),stripe.webhookEndpoints.list({limit:100})]);
+  console.log('Configured production Stripe account:',account.id);
   assert.equal(account.id,'acct_1U83Ug69F20Cgwm3','Unexpected Stripe account');
   const destination=endpoints.data.find(endpoint=>endpoint.status==='enabled' && endpoint.url.split('?')[0]==='https://beats.cdvrswrld.com/api/webhooks/stripe');
   assert.ok(destination,'An enabled Stripe live webhook must point to the live store');
