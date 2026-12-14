@@ -64,8 +64,7 @@ export default async function HomePage() {
               Create Your World
             </h1>
             <p className="mt-4 max-w-md text-sm text-lo md:text-base">
-              Lofi hip hop, amapiano, and miami bass, produced by CDVRS. Instant licensing, instant download, no
-              subscriptions, no middleman.
+              Welcome to CDVLabs, home of the fresh beats available.
             </p>
             <div className="mt-6 flex gap-3">
               <Link href="/shop" className="rounded-xs bg-blue px-5 py-3 text-sm font-bold text-hi transition hover:opacity-90">
