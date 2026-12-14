@@ -5,6 +5,7 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { campaignAudience, campaignConsent } from "@/lib/campaign-audience";
 import { campaignSendingEnabled, getCampaignEmailStatus, sendCampaignEmail } from "@/lib/email";
+import { readCampaignPresentation } from "@/lib/campaign-email";
 import { prepareCampaignMedia } from "@/lib/campaign-media";
 import { prisma } from "@/lib/prisma";
 
@@ -47,6 +48,10 @@ async function processDelivery(form: FormData) {
   const draft = await prisma.campaignDraft.findFirst({ where: { slug: campaign, approvedAt } });
   if (!draft) redirect(path + "?result=changed");
 
+  const presentation = readCampaignPresentation(draft.presentation);
+  if (presentation.beatId && !await prisma.beat.count({
+    where: { id: presentation.beatId, status: "PUBLISHED", exclusiveSold: false },
+  })) redirect(path + "?result=artwork");
   const media = await prepareCampaignMedia(draft.presentation).catch(() => null);
   if (!media) redirect(path + "?result=artwork");
 
