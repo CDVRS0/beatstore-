@@ -120,3 +120,49 @@ Production rollout still requires explicit approval. The MP3 commercial-use ambi
 - Generated two one-second silent WAVs (16044 bytes each) and a tiny text product under /tmp/cdvlabs-review-fixtures. They contain no real music or personal data. Upload is currently blocked because the ChatGPT Chrome extension does not have Allow access to file URLs enabled. No fixture upload or private download is claimed as passed.
 
 Next: enable the Chrome upload permission (or complete the fixture upload manually), upload the beats and products fixture folders into the private test bucket, attach their exact object keys in the isolated database, and finish the hosted payment, email, duplicate-event, exclusive, reminder, digital-product and reconciliation checks. The test database and R2 token expire on 13 December; recheck expiry before resuming.
+
+
+## Hosted provider and admin rehearsal — 14 December 2026
+
+All work in this section targeted project-europe/store-growth Preview and synthetic data. No production rollout, production credential edits, real payment, real customer mailing or licence wording change was performed. No local dependencies were installed.
+
+### Restored isolated environment
+
+- The 12 December Neon branch and 24-hour R2 credential had expired. Created schema-only Neon branch cdvlabs-store-growth-test-20261214 (br-odd-bread-aiq8dy5q), expiring 21 December 2026 at 11:55 GMT. No production rows were copied.
+- Applied additive SQL scripts 001 through 013 in order through an explicit remote Vercel build override. All completed; Prisma 5.20.0 migrate diff reported an empty migration and the Next.js build passed.
+- Uploaded review-silence.wav (16044 bytes) and products/review-download-v1.txt (99 bytes) to the private test bucket. Both R2 test buckets retain public access Disabled. Renewed read-only access to only those two buckets for 24 hours, expiring 15 December 2026.
+- Updated DATABASE_URL and R2 signer credentials only for the named Preview branch. Added one isolated test admin and branch-only ADMIN_EMAIL / ADMIN_PASSWORD Secrets after user authorization. The password and controlled inbox are not recorded in Git.
+- Enabled digital-product, marketing-campaign and basket-reminder gates only in that Preview branch for the rehearsal. Production gates remain unchanged.
+- scripts/prepare-review-db.cjs is an explicitly invoked helper guarded by Preview environment, exact branch and exact isolated database host. It refuses baseline migration when application data exists and does not reset existing fixtures. It is not part of the normal application build.
+
+### Purchases, receipts, private files and refunds
+
+- Standard GBP 1.00 Stripe Sandbox order CDVRS-261214-X92BE completed using a Stripe synthetic test card. Initially Stripe deliveries received HTTP 401 from Vercel Authentication, so the store correctly remained pending.
+- With explicit approval, created temporary Vercel automation bypass access and supplied it only to the existing Stripe test destination. Stripe signature verification remained required. Re-delivery of signed checkout.session.completed returned 200 and the order became paid. Its original signed-event paid timestamp remained unchanged on subsequent replay.
+- Resend reported the standard receipt delivered. Replayed the same signed event again: HTTP 200, no additional receipt. The paid download page displayed the saved synthetic agreement, artist name, beat, licence, purchase date and Print / Save contract as PDF control.
+- Downloaded the private WAV in Chrome. Its SHA-256 matched the fixture exactly: 56d4af65701c26df20bd4021eda95b6e830348ce3a746086079fe89285548dc9.
+- Exclusive GBP 1.00 order CDVRS-261214-SS7M8 completed and its receipt was delivered. A subsequent cart checkout was rejected with the sold-exclusive message; the database exclusiveSold flag is true.
+- Refunded the standard test payment in Stripe Sandbox. The signed charge.refunded event returned 200; the order became REFUNDED for GBP 1.00, and its existing application download link was rejected.
+- Digital product order cmxn8pmo50001tgtqg3qz37xi completed for GBP 1.00 in Sandbox, its receipt was delivered, and the success page exposed the private file download. Chrome initially left the download unfinished; the user confirmed completion. The downloaded text file then matched SHA-256 82f05a7d264d608b2835daf5b1eeba9bcdd6be61d39b595bd0f8f878133473e5.
+- These were simulated Stripe transactions; no real funds were charged.
+
+### Admin, reminders and approved campaign delivery
+
+- The temporary isolated admin signed in successfully. Orders displayed one paid exclusive and one refunded standard order; only the paid order offered receipt recovery.
+- Reconciled both orders against Stripe. Each processing fee was GBP 0.23; refund totals were GBP 0.00 for exclusive and GBP 1.00 for standard. Analytics displayed one successful paid order, GBP 1.00 paid beat revenue, GBP 1.00 refunds and GBP 0.46 fees across two reconciled orders.
+- Resent the paid exclusive receipt: Resend delivered the new receipt and download expiry renewed to seven days from the new attempt. An immediate repeat was rejected by the five-minute limit. Refunded orders had no resend control.
+- Saved and approved synthetic Basket reminders copy through the admin workflow. The cart consent checkbox was initially unchecked. Explicitly opted in for order CDVRS-261214-GNXP1, then expired its actual test session through Stripe Workbench. A signed expiry delivery returned 200 and exactly one reminder was delivered. Replaying that signed expiry returned 200 without another email.
+- Created order CDVRS-261214-I5AO1 without reminder consent and expired its actual test session. The signed event returned 200; no reminder email was sent and no BasketReminder row exists for that order.
+- Created one newsletter opt-in for the controlled inbox, saved and approved a synthetic new-beat announcement, then dispatched a batch. Exactly one recipient received it. Refresh delivery status changed the admin record to delivered through the configured Resend key. Repeating the batch did not create another delivery. Campaign emails currently use plain text plus an unsubscribe link; artwork/HTML layout is not implemented.
+- Tested external revenue entry using clearly labelled synthetic reference CDVLABS-SYNTHETIC-REVIEW-20261214 and GBP 1.00 in the isolated database. Re-entering the reference was rejected and the total remained unchanged. This is test data, not verified real-world revenue.
+- Seven test messages in total were delivered to the controlled inbox: standard receipt, exclusive receipt and recovery, digital receipt, one reminder, newsletter welcome and one approved announcement. No other recipients existed in the isolated database.
+
+### Final verification and cleanup
+
+- Code revision 96adef40bf847776b68f43dc3d1ec4517659c37d was verified on deployment dpl_GRMUE5WU1DtyoTc8VLVEQvCjqAEe at https://beatstore-o1hushjc3-cdvrs-s-projects.vercel.app; state READY.
+- Its explicit build ran scripts/verify-review-provider-results.cjs against the stored rehearsal records, then Prisma diff with --exit-code and the Next.js build. Assertions passed for exactly four beat orders, original payment timestamp after replay, stored contracts, refund/fee amounts, exclusive inventory, receipt expiry renewal, consent/no-consent reminder records, one paid digital order, one delivered campaign, one newsletter opt-in, one admin and external-revenue deduplication. The schema diff remained empty.
+- The verifier is read-only and guarded to the exact isolated Preview database. It intentionally expects this recorded fixture state; additional tests may require updating expected evidence. A successful build alone does not replace the Chrome and provider-delivery evidence above.
+- Removed the temporary bypass query from the Stripe destination, disabled that test destination and revoked the Vercel automation bypass after testing. Deployment Protection remains enabled. Before another hosted test payment, restore authorized temporary webhook access and re-enable the test destination.
+- Test database auto-deletion is 21 December; R2 credentials expire 15 December. Preview branch secrets and synthetic rows must be renewed or cleaned up before later rehearsals. Do not point this helper or verifier at production.
+
+Remaining release blockers: resolve the MP3 streaming/distribution/commercial-use ambiguity against the saved production agreement, prepare a production-scoped release plan, and obtain explicit production rollout approval. No licence wording has been changed.
