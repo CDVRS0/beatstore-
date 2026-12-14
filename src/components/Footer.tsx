@@ -13,8 +13,7 @@ export default function Footer() {
               <Image src="/brand/cdvrs-logo.png" alt="CDVRS logo" width={96} height={96} className="h-24 w-24 object-contain" />
             </Link>
             <p className="mt-3 max-w-xs text-sm text-lo">
-              Beats made for artists building their own world. Lofi, amapiano, and miami bass, self-taught and
-              self-owned. Create Your World.
+              Beats made for artists building their own world.
             </p>
             <div className="mt-4 flex gap-4 text-sm text-lo">
               <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" className="hover:text-hi">
