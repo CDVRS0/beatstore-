@@ -52,7 +52,6 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-col gap-2 border-t border-line pt-6 text-xs text-lo md:flex-row md:items-center md:justify-between">
           <span>© {new Date().getFullYear()} CDVRSWRLD. All rights reserved.</span>
-          <span>Built independently. No marketplace, no middleman.</span>
         </div>
       </div>
     </footer>
