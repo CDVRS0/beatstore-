@@ -1,3 +1,4 @@
+import { storeLicenseWhere } from "@/lib/store-licenses";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -10,8 +11,8 @@ export default async function LicenseAgreementPage({
 }: {
   params: { beatId: string; licenseId: string };
 }) {
-  const license = await prisma.license.findUnique({
-    where: { id: params.licenseId },
+  const license = await prisma.license.findFirst({
+    where: { id: params.licenseId, ...storeLicenseWhere },
     include: { beat: true },
   });
 

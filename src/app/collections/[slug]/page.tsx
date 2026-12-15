@@ -1,3 +1,4 @@
+import { storeLicenseWhere } from "@/lib/store-licenses";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -16,7 +17,7 @@ const getCollection = cache((slug: string) => prisma.collection.findUnique({
     beats: {
       where: { beat: { status: "PUBLISHED" } },
       orderBy: { beat: { createdAt: "desc" } },
-      include: { beat: { include: { licenses: { select: { price: true } } } } },
+      include: { beat: { include: { licenses: { where: storeLicenseWhere, select: { price: true } } } } },
     },
   },
 }));

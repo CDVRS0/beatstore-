@@ -1,3 +1,4 @@
+import { storeLicenseWhere } from "@/lib/store-licenses";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { toBeatCard } from "@/lib/beat-helpers";
@@ -62,7 +63,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Record<
     where,
     orderBy,
     ...(priceSort ? {} : { skip: start, take: PAGE_SIZE }),
-    include: { licenses: { select: { price: true } } },
+    include: { licenses: { where: storeLicenseWhere, select: { price: true } } },
   });
   const startingPrice = (beat: typeof results[number]) => beat.exclusiveSold || !beat.licenses.length
     ? null

@@ -1,3 +1,4 @@
+import { storeLicenseWhere } from "@/lib/store-licenses";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
 
   // Re-fetch authoritative price/terms server-side — never trust client-supplied prices.
   const licenses = await prisma.license.findMany({
-    where: { id: { in: items.map((i) => i.licenseId) } },
+    where: { id: { in: items.map((i) => i.licenseId) }, ...storeLicenseWhere },
     include: { beat: true },
   });
 

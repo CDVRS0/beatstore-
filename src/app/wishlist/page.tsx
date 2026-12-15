@@ -1,3 +1,4 @@
+import { storeLicenseWhere } from "@/lib/store-licenses";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -25,7 +26,7 @@ export default async function WishlistPage() {
 
   const items = await prisma.wishlistItem.findMany({
     where: { customerId: (session!.user as any).id },
-    include: { beat: { include: { licenses: { select: { price: true } } } } },
+    include: { beat: { include: { licenses: { where: storeLicenseWhere, select: { price: true } } } } },
     orderBy: { createdAt: "desc" },
   });
 

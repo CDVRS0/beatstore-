@@ -16,13 +16,13 @@ export default function Footer() {
               Beats made for artists building their own world.
             </p>
             <div className="mt-4 flex gap-4 text-sm text-lo">
-              <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" className="hover:text-hi">
+              <a href="https://www.youtube.com/@CDVLabs" target="_blank" rel="noopener noreferrer" className="hover:text-hi">
                 YouTube
               </a>
-              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="hover:text-hi">
+              <a href="https://www.instagram.com/cdvlabs?igsh=Y3k0eng3ZGxrN2Yw&amp;utm_source=qr" target="_blank" rel="noopener noreferrer" className="hover:text-hi">
                 Instagram
               </a>
-              <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" className="hover:text-hi">
+              <a href="https://www.tiktok.com/@cdvlabs" target="_blank" rel="noopener noreferrer" className="hover:text-hi">
                 TikTok
               </a>
             </div>

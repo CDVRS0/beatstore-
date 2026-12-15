@@ -1,3 +1,4 @@
+import { storeLicenseWhere } from "@/lib/store-licenses";
 import Image from "next/image";
 import { cache } from "react";
 import { notFound } from "next/navigation";
@@ -16,7 +17,7 @@ import WishlistButton from "@/components/WishlistButton";
 
 const getBeat = cache((slug: string) => prisma.beat.findUnique({
     where: { slug },
-    include: { licenses: { orderBy: { sortOrder: "asc" } } },
+    include: { licenses: { where: storeLicenseWhere, orderBy: { sortOrder: "asc" } } },
   }));
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
@@ -52,7 +53,7 @@ export default async function BeatDetailPage({ params }: { params: { slug: strin
     },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     take: 4,
-    include: { licenses: { select: { price: true } } },
+    include: { licenses: { where: storeLicenseWhere, select: { price: true } } },
   });
 
   const artworkUrl = beat.artworkKey ? publicUrl(beat.artworkKey) : null;

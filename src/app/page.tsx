@@ -1,3 +1,4 @@
+import { storeLicenseWhere } from "@/lib/store-licenses";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { toBeatCard } from "@/lib/beat-helpers";
@@ -10,7 +11,7 @@ import HeroPlayer from "@/components/HeroPlayer";
 export const revalidate = 60;
 
 async function getData() {
-  const licenseSelect = { select: { price: true } };
+  const licenseSelect = { where: storeLicenseWhere, select: { price: true } };
 
   const [hero, featured, recent, bestSellerRows, collections] = await Promise.all([
     prisma.beat.findFirst({
