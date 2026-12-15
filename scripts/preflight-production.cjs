@@ -35,7 +35,11 @@ async function main() {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY,{apiVersion:'2024-06-20'});
   const [account,endpoints] = await Promise.all([stripe.accounts.retrieve(),stripe.webhookEndpoints.list({limit:100})]);
   console.log('Configured production Stripe account:',account.id);
-  assert.equal(account.id,'acct_1U83Ug69F20Cgwm3','Unexpected Stripe account');
+  // Preserve the account already configured for the live store. The account
+  // used for the isolated Preview rehearsal is a separate connection.
+  assert.equal(account.id,'acct_1ToZV8A6nzaGZwAV','Unexpected production Stripe account');
+  console.log('Production Stripe account can accept charges:',account.charges_enabled);
+  assert.equal(account.charges_enabled,true,'Production Stripe account cannot accept charges');
   const destination=endpoints.data.find(endpoint=>endpoint.status==='enabled' && endpoint.url.split('?')[0]==='https://beats.cdvrswrld.com/api/webhooks/stripe');
   assert.ok(destination,'An enabled Stripe live webhook must point to the live store');
   const events=['checkout.session.completed','checkout.session.expired','checkout.session.async_payment_succeeded','checkout.session.async_payment_failed','charge.refunded'];
