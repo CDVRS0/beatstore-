@@ -13,7 +13,8 @@
     "db:studio": "prisma studio",
     "licensing:update": "tsx scripts/update-licensing.ts",
     "test:licensing": "tsx tests/licensing.test.ts",
-    "test:privacy": "node tests/privacy-consent.browser.cjs"
+    "test:privacy": "node tests/privacy-consent.browser.cjs",
+    "check:test-services": "tsx scripts/check-test-services.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.658.0",
