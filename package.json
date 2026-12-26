@@ -12,7 +12,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "licensing:update": "tsx scripts/update-licensing.ts",
-    "test:licensing": "tsx tests/licensing.test.ts"
+    "test:licensing": "tsx tests/licensing.test.ts",
+    "test:privacy": "node tests/privacy-consent.browser.cjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.658.0",
@@ -39,6 +40,7 @@
     "@types/react": "^18.3.9",
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.20",
+    "playwright": "^1.66.1",
     "postcss": "^8.4.47",
     "prisma": "5.20.0",
     "tailwindcss": "^3.4.13",

@@ -30,3 +30,7 @@ For exclusives, disclose earlier licences, agree any variations and fee, obtain 
 ## Verification
 
 Run `npm run test:licensing`, `npx tsc --noEmit`, `npx prisma validate` and `npm run build`. The licensing checks mock Stripe, email and database boundaries and exercise rejection, snapshot and receipt behaviour without sending messages or processing payments. A real payment/database delivery test is still required in a configured staging environment.
+
+### Privacy and analytics browser test
+
+Start an isolated test instance with `NEXT_PUBLIC_GA_ID=G-CONSENTTEST npm run dev -- --port 3101`. Then run `TEST_BASE_URL=http://127.0.0.1:3101 npm run test:privacy`. Install a Playwright Chromium browser first (`npx playwright install chromium`), or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an existing Chromium executable. The test intercepts the Google tag and collection endpoints; it sends no analytics to Google and makes no purchase. It checks consent before/after opt-in, decline persistence, withdrawal, analytics-cookie removal, essential-cookie preservation, privacy notice contents/links and unchecked checkout confirmations. It does not establish that the business follows the notice or replace a real payment/email integration test.

@@ -11,6 +11,16 @@ export default function GoogleAnalytics() {
   if (!gaId || !ready) return null;
   function choose(value: string) {
     localStorage.setItem("cdvlabs-analytics", value);
+    if (value === "deny") {
+      (window as unknown as Record<string, unknown>)[`ga-disable-${gaId}`] = true;
+      const hostParts = window.location.hostname.split(".");
+      const domains = ["", ...hostParts.slice(0, -1).map((_, index) => `; Domain=${hostParts.slice(index).join(".")}`)];
+      for (const cookie of document.cookie.split(";")) {
+        const name = cookie.trim().split("=")[0];
+        if (!/^(_ga(?:_|$)|_gid$|_gat(?:_|$))/.test(name)) continue;
+        for (const domain of domains) document.cookie = `${name}=; Max-Age=0; Path=/${domain}; SameSite=Lax`;
+      }
+    }
     window.location.reload();
   }
   return <>
