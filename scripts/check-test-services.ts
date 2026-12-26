@@ -36,7 +36,10 @@ async function main() {
       const tables = await prisma.$queryRaw<{ count: bigint }[]>`SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'`;
       report.database = { connected: true, publicTableCount: Number(tables[0].count) };
     } catch (error) {
-      report.database = { connected: false, errorType: (error as Error).name, code: (error as { code?: string }).code || "unknown" };
+      const details = error as { message?: string; code?: string; errorCode?: string };
+      const message = details.message || "";
+      const category = /authentication|password|credentials/i.test(message) ? "authentication" : /does not exist|not found|disabled|expired/i.test(message) ? "database-or-endpoint-unavailable" : /reach|connect|timeout|timed out/i.test(message) ? "connection-failed" : /engine|binary/i.test(message) ? "runtime-engine" : "unclassified";
+      report.database = { connected: false, errorType: (error as Error).name, code: details.errorCode || details.code || "unknown", category };
       failed = true;
     } finally { await prisma?.$disconnect(); }
   }
