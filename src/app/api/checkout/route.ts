@@ -8,9 +8,16 @@ import { authOptions } from "@/lib/auth";
 import { publicUrl } from "@/lib/r2";
 import { getSiteUrl } from "@/lib/utils";
 
+import { TERMS_VERSION, IMMEDIATE_ACCESS_CONSENT, fullAgreement, findTier } from "@/lib/licensing";
+
 const schema = z.object({
   email: z.string().email(),
-  items: z.array(z.object({ beatId: z.string(), licenseId: z.string() })).min(1),
+  customerName: z.string().trim().min(1).max(150),
+  termsVersion: z.literal(TERMS_VERSION),
+  termsAccepted: z.literal(true),
+  immediateAccess: z.literal(true),
+  adult: z.literal(true),
+  items: z.array(z.object({ beatId: z.string(), licenseId: z.string(), expectedPrice: z.number().nonnegative() })).min(1),
 });
 
 export async function POST(req: Request) {
@@ -19,7 +26,8 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid checkout payload" }, { status: 400 });
   }
-  const { email, items } = parsed.data;
+  const { email, items, customerName } = parsed.data;
+  if (new Set(items.map((item) => item.beatId)).size !== items.length) return NextResponse.json({ error: "Choose only one licence per beat" }, { status: 400 });
 
   // Re-fetch authoritative price/terms server-side — never trust client-supplied prices.
   const licenses = await prisma.license.findMany({
@@ -31,6 +39,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "One or more items are no longer available" }, { status: 400 });
   }
 
+  if (licenses.some((license) => license.isExclusive)) {
+    return NextResponse.json({ error: "Exclusive rights are by enquiry only and require both signatures." }, { status: 400 });
+  }
+  if (licenses.some((license) => license.beat.status !== "PUBLISHED" || !items.some((item) => item.licenseId === license.id && item.beatId === license.beatId))) {
+    return NextResponse.json({ error: "One or more beats are unavailable" }, { status: 400 });
+  }
+  if (licenses.some((license) => !findTier(license.name) || license.agreementText !== fullAgreement(license.name) || items.find((item) => item.licenseId === license.id)!.expectedPrice !== Number(license.price))) {
+    return NextResponse.json({ error: "Pricing or terms have changed. Remove the item and select its licence again from the beat page." }, { status: 409 });
+  }
   const soldExclusive = licenses.find((l) => l.beat.exclusiveSold);
   if (soldExclusive) {
     return NextResponse.json(
@@ -53,6 +70,12 @@ export async function POST(req: Request) {
       orderNumber,
       customerId,
       customerEmail: email,
+      customerName,
+      termsVersion: TERMS_VERSION,
+      termsAcceptedAt: new Date(),
+      immediateAccessAt: new Date(),
+      ageConfirmedAt: new Date(),
+      consentText: IMMEDIATE_ACCESS_CONSENT,
       status: "PENDING",
       subtotal,
       total: subtotal,
@@ -64,6 +87,8 @@ export async function POST(req: Request) {
           licenseName: l.name,
           price: l.price,
           downloadExpiresAt,
+          agreementSnapshot: l.agreementText,
+          fileFormatsSnapshot: l.fileFormats,
         })),
       },
     },

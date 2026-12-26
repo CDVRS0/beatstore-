@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { fullAgreement, findTier, TERMS_VERSION } from "@/lib/licensing";
+import LicensingLinks from "@/components/LicensingLinks";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -18,6 +21,9 @@ export default async function LicenseAgreementPage({
   if (!license || license.beatId !== params.beatId) notFound();
   if (license.beat.exclusiveSold) notFound();
 
+  if (license.isExclusive) redirect(`/contact?beat=${encodeURIComponent(license.beat.title)}&enquiry=exclusive`);
+
+  const isCurrent = !!findTier(license.name) && license.agreementText === fullAgreement(license.name);
   const artworkUrl = license.beat.artworkKey ? publicUrl(license.beat.artworkKey) : null;
 
   return (
@@ -31,14 +37,16 @@ export default async function LicenseAgreementPage({
         {license.name} — {license.beat.title} — {formatPrice(Number(license.price))}
       </p>
 
+      <p className="my-4 text-xs text-lo">Terms version {TERMS_VERSION}. Standard terms and tier agreement below. Purchase details are completed when payment is confirmed.</p>
+      <LicensingLinks />
       <div className="mt-6 max-h-[50vh] overflow-y-auto rounded-xs border border-line bg-panel p-5 text-sm leading-relaxed text-lo">
         <p className="whitespace-pre-wrap">{license.agreementText}</p>
       </div>
 
-      <AgreementAccept
+      {isCurrent ? <AgreementAccept
         beat={{ id: license.beat.id, title: license.beat.title, slug: license.beat.slug, artworkUrl }}
         license={{ id: license.id, name: license.name, price: Number(license.price) }}
-      />
+      /> : <p className="mt-6 text-sm text-lo">This licence is being updated. Please <Link href="/contact" className="text-blue">contact us</Link> before purchasing.</p>}
     </div>
   );
 }

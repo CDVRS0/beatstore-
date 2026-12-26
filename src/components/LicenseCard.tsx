@@ -16,7 +16,7 @@ export type LicenseData = {
   isExclusive: boolean;
 };
 
-export default function LicenseCard({ beatId, license, highlight }: { beatId: string; license: LicenseData; highlight?: boolean }) {
+export default function LicenseCard({ beatId, beatTitle, license, highlight }: { beatId: string; beatTitle: string; license: LicenseData; highlight?: boolean }) {
   const router = useRouter();
 
   const rows: { label: string; value: string }[] = [
@@ -24,8 +24,11 @@ export default function LicenseCard({ beatId, license, highlight }: { beatId: st
     { label: "Streams", value: license.streamLimit ? license.streamLimit.toLocaleString() : "Unlimited" },
     { label: "Distribution", value: license.distributionLimit ? license.distributionLimit.toLocaleString() : "Unlimited" },
     { label: "Music videos", value: license.musicVideos ? "Included" : "Not included" },
-    { label: "Performance rights", value: license.performanceRights ? "Included" : "Not included" },
+    { label: "Paid broadcast campaigns", value: license.performanceRights ? "Included" : "Not included" },
     { label: "Commercial use", value: license.commercialUse ? "Yes" : "No" },
+    { label: "Live shows", value: "Included" },
+    { label: "Length", value: "Indefinite (no expiry)" },
+    { label: "Producer publishing share", value: license.isExclusive ? "50%" : "25%" },
   ];
 
   return (
@@ -40,8 +43,9 @@ export default function LicenseCard({ beatId, license, highlight }: { beatId: st
           <span className="rounded-xs bg-sun/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-sun">Exclusive</span>
         )}
       </div>
-      <div className="mt-1 text-2xl font-bold text-hi">{formatPrice(license.price)}</div>
+      <div className="mt-1 text-2xl font-bold text-hi">{license.isExclusive ? "By enquiry" : formatPrice(license.price)}</div>
 
+      {!license.isExclusive && <p className="mt-1 text-[11px] text-lo">GBP, including VAT where applicable</p>}
       <ul className="mt-4 flex-1 space-y-1.5 text-xs text-lo">
         {rows.map((r) => (
           <li key={r.label} className="flex justify-between border-b border-line/60 py-1">
@@ -52,10 +56,10 @@ export default function LicenseCard({ beatId, license, highlight }: { beatId: st
       </ul>
 
       <button
-        onClick={() => router.push(`/license-agreement/${beatId}/${license.id}`)}
+        onClick={() => router.push(license.isExclusive ? `/contact?beat=${encodeURIComponent(beatTitle)}&enquiry=exclusive` : `/license-agreement/${beatId}/${license.id}`)}
         className="mt-4 rounded-xs bg-blue py-2.5 text-sm font-bold text-hi transition hover:opacity-90"
       >
-        Select license
+        {license.isExclusive ? "Enquire" : "Select licence"}
       </button>
     </div>
   );

@@ -1,11 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
 export default function ContactPage() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const beat = params.get("beat");
+    if (beat) setForm((current) => ({ ...current, message: `I would like to enquire about exclusive rights for “${beat}”.\n\n` }));
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

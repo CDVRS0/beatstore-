@@ -14,7 +14,7 @@ type OrderEmailItem = {
   downloadUrl: string;
 };
 
-async function sendWithFallback(handler: () => Promise<unknown>) {
+async function sendWithFallback<T>(handler: () => Promise<T>) {
   if (!resend) {
     return { data: null, error: null };
   }
@@ -32,6 +32,10 @@ export async function sendOrderConfirmationEmail(params: {
   orderNumber: string;
   total: string;
   items: OrderEmailItem[];
+  attachments: { filename: string; content: Buffer }[];
+  consentText: string | null;
+  consentAt: Date | null;
+  termsVersion: string | null;
 }) {
   const { to, orderNumber, total, items } = params;
 
@@ -60,18 +64,26 @@ export async function sendOrderConfirmationEmail(params: {
         Total: £${total}
       </div>
       <p style="color:#8A8F98;font-size:12px;margin-top:24px;">
-        Download links expire in 7 days. Save your files somewhere safe. Need a re-send? Reply to this email.
+        ${params.termsVersion ? `Terms version ${escapeHtml(params.termsVersion)}. Your licence PDFs and publishing split sheets are attached. Return each split sheet signed before release to itscdvrs@gmail.com.` : "Your original purchase terms apply."}
+      </p>
+      <p style="color:#8A8F98;font-size:12px;">${params.consentAt ? `Immediate access consent recorded ${params.consentAt.toISOString()}: ${escapeHtml(params.consentText || "")}. The cancellation right ends when downloading starts.` : ""}</p>
+      <p style="color:#8A8F98;font-size:12px;">Cameron Dankwa, trading as CDVLABS. itscdvrs@gmail.com. c/o No Pressure Entertainment Ltd, The Type Building, Grind And Ghost, Floor 1, 11 Chimney Walk, Stratford, London, E15 2TP. <a href="${SITE_URL}/privacy">Privacy</a>. Complaints and upgrades: email us with your order number.</p>
+      <p style="color:#8A8F98;font-size:12px;margin-top:24px;">
+        Download links expire in 7 days. Save your files somewhere safe. Need a re-send? Email itscdvrs@gmail.com.
       </p>
     </div>
   </div>`;
 
+  if (!resend) return { data: null, error: new Error("RESEND_API_KEY is not configured") };
   return sendWithFallback(() =>
     resend!.emails.send({
       from: FROM,
       to,
       subject: `Your ${SITE_NAME} order #${orderNumber}`,
+      replyTo: "itscdvrs@gmail.com",
+      attachments: params.attachments,
       html,
-    })
+    }, { idempotencyKey: `order-confirmation-${orderNumber}` })
   );
 }
 

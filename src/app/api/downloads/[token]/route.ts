@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getDownloadUrl } from "@/lib/r2";
 
 export async function GET(req: Request, { params }: { params: { token: string } }) {
   const item = await prisma.orderItem.findUnique({
@@ -14,19 +13,20 @@ export async function GET(req: Request, { params }: { params: { token: string } 
     return new NextResponse("This download link has expired. Contact us for a re-send.", { status: 410 });
   }
 
-  const matchingFiles = item.beat.files.filter((f) => item.license.fileFormats.includes(f.kind));
+  const formats = item.fileFormatsSnapshot.length ? item.fileFormatsSnapshot : item.license.fileFormats;
+  const matchingFiles = item.beat.files.filter((f) => formats.includes(f.kind));
 
   if (matchingFiles.length === 0) {
     return new NextResponse("No files are attached to this beat yet. Contact us for support.", { status: 404 });
   }
 
-  await prisma.orderItem.update({ where: { id: item.id }, data: { downloadCount: { increment: 1 } } });
+
 
   const links = await Promise.all(
     matchingFiles.map(async (f) => ({
       kind: f.kind,
       fileName: f.fileName,
-      url: await getDownloadUrl(f.storageKey, f.fileName),
+      url: `/api/downloads/${params.token}/file?file=${encodeURIComponent(f.id)}`,
     }))
   );
 
@@ -50,6 +50,7 @@ export async function GET(req: Request, { params }: { params: { token: string } 
   <body>
     <div class="card">
       <h1>${escapeHtml(item.beatTitle)}</h1>
+      ${item.agreementSnapshot ? `<p><a href="/api/order-documents/${item.downloadToken}?kind=licence">Licence PDF</a>${item.order.termsVersion === "1.0" ? ` · <a href="/api/order-documents/${item.downloadToken}?kind=split-sheet">Publishing split sheet</a>` : ""}</p>` : ""}
       <p class="sub">${escapeHtml(item.licenseName)} · Links expire ${item.downloadExpiresAt.toDateString()}</p>
       ${links
         .map(

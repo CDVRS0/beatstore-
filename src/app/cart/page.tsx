@@ -6,15 +6,24 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useCartStore } from "@/context/CartContext";
 import { formatPrice } from "@/lib/utils";
+import { IMMEDIATE_ACCESS_CONSENT, TERMS_VERSION } from "@/lib/licensing";
 import toast from "react-hot-toast";
 
 export default function CartPage() {
   const { items, removeItem, total } = useCartStore();
   const { data: session } = useSession();
   const [email, setEmail] = useState(session?.user?.email || "");
+  const [name, setName] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [immediateAccess, setImmediateAccess] = useState(false);
+  const [adult, setAdult] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleCheckout() {
+    if (!name.trim() || !termsAccepted || !immediateAccess || !adult) {
+      toast.error("Enter your legal name and complete each checkout confirmation");
+      return;
+    }
     if (!email) {
       toast.error("Enter your email to receive the receipt and downloads");
       return;
@@ -29,8 +38,8 @@ export default function CartPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email,
-          items: items.map((i) => ({ beatId: i.beatId, licenseId: i.licenseId })),
+          email, customerName: name.trim(), termsVersion: TERMS_VERSION, termsAccepted, immediateAccess, adult,
+          items: items.map((i) => ({ beatId: i.beatId, licenseId: i.licenseId, expectedPrice: i.price })),
         }),
       });
       const data = await res.json();
@@ -88,6 +97,8 @@ export default function CartPage() {
       </div>
 
       <div className="mt-6">
+        <label className="mb-1 block text-xs text-lo" htmlFor="buyer-name">Legal name (for your licence)</label>
+        <input id="buyer-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={150} className="mb-4 w-full rounded-xs border border-line bg-panel px-4 py-3 text-sm text-hi" />
         <label className="mb-1 block text-xs text-lo">Email (for receipt & downloads)</label>
         <input
           type="email"
@@ -98,9 +109,17 @@ export default function CartPage() {
         />
       </div>
 
+      <div className="mt-6 space-y-4 rounded-xs border border-line bg-panel p-5 text-sm text-lo">
+        <label className="flex items-start gap-3"><input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-1 accent-blue" /><span>I accept the <Link href="/licensing#standard-terms" className="text-blue">Standard terms</Link> and each tier licence listed below (version {TERMS_VERSION}).</span></label>
+        <ul className="space-y-2 pl-7">{items.map((item) => <li key={item.licenseId}><Link href={`/license-agreement/${item.beatId}/${item.licenseId}`} className="text-blue">{item.beatTitle} — {item.licenseName}</Link></li>)}</ul>
+        <label className="flex items-start gap-3"><input type="checkbox" checked={immediateAccess} onChange={(e) => setImmediateAccess(e.target.checked)} className="mt-1 accent-blue" /><span>{IMMEDIATE_ACCESS_CONSENT}</span></label>
+        <label className="flex items-start gap-3"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="mt-1 accent-blue" /><span>I confirm I am 18 or over.</span></label>
+        <p>Read the <Link href="/privacy" className="text-blue">store privacy notice</Link>. GBP prices include VAT where applicable. Digital downloads are non-refundable once delivery starts except where the law requires otherwise, including remedies for faulty content. For complaints or upgrades, email <a href="mailto:itscdvrs@gmail.com" className="text-blue">itscdvrs@gmail.com</a>.</p>
+      </div>
+
       <button
         onClick={handleCheckout}
-        disabled={loading}
+        disabled={loading || !termsAccepted || !immediateAccess || !adult || !name.trim()}
         className="mt-4 w-full rounded-xs bg-blue py-3.5 text-sm font-bold text-hi transition hover:opacity-90 disabled:opacity-50"
       >
         {loading ? "Redirecting to payment…" : "Proceed to checkout"}

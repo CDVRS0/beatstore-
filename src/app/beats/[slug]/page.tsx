@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import LicensingLinks from "@/components/LicensingLinks";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
@@ -43,7 +45,7 @@ export default async function BeatDetailPage({ params }: { params: { slug: strin
       OR: [{ genre: beat.genre }, { mood: beat.mood }],
     },
     take: 4,
-    include: { licenses: { select: { price: true } } },
+    include: { licenses: { select: { price: true, isExclusive: true } } },
   });
 
   const artworkUrl = beat.artworkKey ? publicUrl(beat.artworkKey) : null;
@@ -111,6 +113,7 @@ export default async function BeatDetailPage({ params }: { params: { slug: strin
               <LicenseCard
                 key={license.id}
                 beatId={beat.id}
+                beatTitle={beat.title}
                 highlight={i === Math.min(2, beat.licenses.length - 1)}
                 license={{
                   id: license.id,
@@ -128,6 +131,11 @@ export default async function BeatDetailPage({ params }: { params: { slug: strin
             ))}
           </div>
         )}
+        <div className="mt-6 space-y-3 text-sm text-lo">
+          <p>Leases: CDVLABS receives 25% of each writer and publisher share; you retain 75% of each and all recording income. Exclusive: 50/50 publishing unless agreed otherwise in writing. Credit “prod. CDVRS” in the title, description or official metadata of every release.</p>
+          <p>All tiers include live shows and have no expiry. At a cap, <Link href="/contact" className="text-blue">request an upgrade</Link>; your fee is credited and the song can stay online for up to 30 days while arranged. Tagged previews are for listening; a preview does not grant a release licence.</p>
+          <LicensingLinks />
+        </div>
       </section>
 
       {similar.length > 0 && (

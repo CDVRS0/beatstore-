@@ -42,7 +42,7 @@ export default function AgreementAccept({
           className="mt-1 h-4 w-4 shrink-0 accent-blue"
         />
         <span>
-          I have read and agree to the licensing terms above for <strong>{license.name}</strong> on{" "}
+          I have read and agree to the Standard terms and tier licence above for <strong>{license.name}</strong> on{" "}
           <strong>{beat.title}</strong>.
         </span>
       </label>

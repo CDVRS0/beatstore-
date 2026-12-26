@@ -1,4 +1,6 @@
 import Link from "next/link";
+import LicensingLinks from "./LicensingLinks";
+import { PRODUCER, CONTACT_EMAIL, SERVICE_ADDRESS } from "@/lib/licensing";
 import Newsletter from "./Newsletter";
 
 export default function Footer() {
@@ -49,6 +51,12 @@ export default function Footer() {
           <Newsletter />
         </div>
 
+        <div className="mt-8 space-y-3 border-t border-line pt-6 text-xs text-lo">
+          <p>{PRODUCER}. <a href={`mailto:${CONTACT_EMAIL}`} className="text-blue">{CONTACT_EMAIL}</a></p>
+          <p>Address for service: {SERVICE_ADDRESS}.</p>
+          <LicensingLinks />
+          <Link href="/privacy" className="inline-block text-blue">Store privacy & cookies</Link>
+        </div>
         <div className="mt-10 flex flex-col gap-2 border-t border-line pt-6 text-xs text-lo md:flex-row md:items-center md:justify-between">
           <span>© {new Date().getFullYear()} CDVRSWRLD. All rights reserved.</span>
           <span>Built independently. No marketplace, no middleman.</span>

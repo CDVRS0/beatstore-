@@ -120,7 +120,7 @@ With Vercel's free tier, Neon/Supabase free Postgres, R2's free 10GB storage + n
 
 - **Upload a beat**: `/admin/beats/new` → fill in metadata, upload artwork + tagged preview, attach full-resolution MP3/WAV/stems, select which license types to offer and set prices, set status to "Published".
 - **Edit or take down a beat**: `/admin/beats` → Edit, or toggle Draft/Published inline.
-- **Sell exclusive rights**: once an Exclusive Rights license sells, the webhook automatically marks the beat `exclusiveSold` and removes it from sale. You can also toggle this manually from the beats table.
+- **Sell exclusive rights**: enquiries are handled through the contact form. Agree the fee, disclose earlier licences, obtain both signatures and full payment, then mark the beat `exclusiveSold` manually from the beats table.
 - **Add/change license types**: `/admin/licenses` — edits here don't retroactively change beats that already have that license type instantiated; per-beat pricing is edited on the beat's edit page.
 - **View sales and download activity**: `/admin/orders`.
 - **View customers and lifetime spend**: `/admin/customers`.
@@ -151,3 +151,7 @@ prisma/
 - Prices are always re-read from the database at checkout time; the client never dictates what gets charged.
 - Admin routes are gated server-side in `admin/(protected)/layout.tsx` via the session, not just hidden in the UI.
 # beatstore-
+
+## Licensing version 1.0
+
+See [the rollout guide](docs/licensing/ROLLOUT.md) before deploying the new licence terms. It includes the required schema/catalogue update, historical-order limits and business checks. Customers read the full terms at `/licensing`; the owner summary is in `/admin/licensing-checklist`.

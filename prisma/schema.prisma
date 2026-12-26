@@ -160,6 +160,14 @@ model Order {
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
+  termsVersion      String?
+  termsAcceptedAt   DateTime?
+  immediateAccessAt DateTime?
+  ageConfirmedAt    DateTime?
+  consentText       String? @db.Text
+  paidAt            DateTime?
+  confirmationSentAt DateTime?
+
   items OrderItem[]
 
   @@index([customerEmail])
@@ -178,6 +186,10 @@ model OrderItem {
   beatTitle         String // snapshot at time of sale
   licenseName       String // snapshot at time of sale
   price             Decimal  @db.Decimal(10, 2)
+
+  agreementSnapshot String? @db.Text
+  fileFormatsSnapshot String[] @default([])
+  downloadStartedAt DateTime?
 
   downloadToken     String   @unique @default(cuid())
   downloadExpiresAt DateTime

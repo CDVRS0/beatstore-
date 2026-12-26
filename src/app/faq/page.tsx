@@ -3,6 +3,11 @@ import type { Metadata } from "next";
 export const metadata: Metadata = { title: "FAQ" };
 
 const FAQS = [
+  { q: "How long does a lease last?", a: "Every lease continues indefinitely. It may end for a serious breach under the Standard terms." },
+  { q: "Can I sell and perform my song on an MP3 Lease?", a: "Yes. Commercial releases and live shows are allowed on every tier. MP3 includes 100,000 audio streams and 2,000 copies. Full music videos require WAV or higher; paid broadcast campaigns require Premium or higher." },
+  { q: "How is publishing shared?", a: "For leases, CDVLABS receives 25% of the writer share and 25% of the publisher share. You retain the other 75% of each and all recording income. Exclusive licences use 50/50 publishing unless agreed otherwise before signing. A split sheet must be signed before release. The share does not automatically rise with success." },
+  { q: "What about refunds or complaints?", a: "Email itscdvrs@gmail.com with your order number. When you request immediate access, the 14-day cancellation right ends when downloading starts. Downloads are non-refundable after delivery except where the law requires otherwise, including rights for faulty digital content." },
+  { q: "Can I use a free tagged preview?", a: "Tagged previews are available for listening. They do not grant permission to release, distribute or monetise a song." },
   {
     q: "What's the difference between the license types?",
     a: "Each license controls file quality (MP3 vs WAV vs trackout stems) and how far you can take the song — streaming caps, sales caps, and whether music video and performance rights are included. Full details are shown on each beat's license page before you buy, and the exact terms you accept are on the license agreement page during checkout.",
@@ -13,15 +18,15 @@ const FAQS = [
   },
   {
     q: "Is the license non-exclusive or exclusive?",
-    a: "MP3, WAV, Premium, and Unlimited leases are non-exclusive — the beat can still be purchased by other artists. Exclusive Rights removes the beat from sale permanently and transfers full commercial usage rights to you.",
+    a: "MP3, WAV, Premium, and Unlimited leases are non-exclusive — the beat can still be purchased by other artists. Exclusive Rights is available by enquiry only. Both parties must sign and the agreed fee must be paid before exclusivity starts. Copyright remains with the Producer; earlier licences remain valid.",
   },
   {
     q: "Do I need to credit the producer?",
-    a: "Yes, on all license types unless a separate credit buyout is agreed directly. Use \"prod. CDVRS\" in your title or description.",
+    a: "Yes, on all license types unless a separate credit buyout is agreed directly. Use \"prod. CDVRS\" in your title, description or official metadata.",
   },
   {
     q: "Can I upgrade my license later?",
-    a: "Yes — get in touch via the contact page with your order number and the beat, and we'll work out the difference in price.",
+    a: "Yes — get in touch via the contact page with your order number and the beat, and the fee already paid is credited towards the upgrade. At a cap, the song may stay online for up to 30 days while the upgrade is arranged.",
   },
   {
     q: "What if my download link expires?",
