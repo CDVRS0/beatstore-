@@ -1,5 +1,22 @@
 # Hosted test-service results — 27 December 2026
 
+## Second website test: filled agreement fields and song title
+
+The user requested another test **through the website**, with artist legal name **James Frost** and new song title **Behave**. The browser selected the synthetic MP3 lease, entered those values in the cart, checked the separate confirmations and completed Stripe's hosted Sandbox checkout. This was not the standalone email script.
+
+- Tested application commit: `48706da5682fa079f193e78750d54b6ab1173af0`.
+- Order: `CDVRS-261227-8NBSO`, £29.99 GBP. Stripe confirmed test mode, complete and paid, with total 2999 pence. No real money moved.
+- The website displayed Payment confirmed. The protected branch-alias return again required Vercel sign-in; the same success route on the authorised immutable test deployment showed the confirmation.
+- The test database retained James Frost, Behave, version 1.0, all three confirmation timestamps (`00:34:06.530` UTC), paidAt (`00:35:04` UTC) and confirmationSentAt (`00:35:06.948` UTC), all on 27 December 2026.
+- The automatic receipt arrived in Gmail with both PDFs. Reading the actual attachments confirmed James Frost, the order and purchase/effective date in the licence cover **and the MP3 agreement body**, with no remaining order/name/beat/date placeholders. The split sheet contains James Frost, Behave, the beat/tier/order, effective date, terms version and 25% / 75% shares. Signatures, ISRC and society/IPI details remain for the parties to complete.
+- The beat is still the clearly labelled `SANDBOX LICENSING TEST - NO MUSIC`; Behave is the artist's new song title, not a renamed catalogue beat. No audio was supplied.
+- The emailed documents were downloaded and rendered for visual inspection. Local regression tests, TypeScript, Prisma validation and the production build passed; the hosted readiness/build also passed.
+- Cleanup repeated successfully: the second test endpoint was disabled, both forwarder secrets removed, its expiry set to zero (HTTP 410 verified), and the one-hour Vercel link revoked (empty bypass map). The local redirect helper/token file were removed. Production was unchanged.
+
+Email subject: `Your CDVRS order #CDVRS-261227-8NBSO`.
+
+## First website test
+
 The complete preview checkout → Stripe test payment → signed webhook → saved paid order → personalised receipt email flow passed on commit `e8dc16c7d884eb3207249b6d87624dc6c48f2671`.
 
 ## Observed order

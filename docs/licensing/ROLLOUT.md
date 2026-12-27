@@ -30,7 +30,7 @@ For exclusives, disclose earlier licences, agree any variations and fee, obtain 
 
 ## Verification
 
-Run `npm run test:licensing`, `npx tsc --noEmit`, `npx prisma validate` and `npm run build`. The licensing checks mock Stripe, email and database boundaries and exercise rejection, snapshot and receipt behaviour without sending messages or processing payments. A real payment/database delivery test is still required in a configured staging environment.
+Run `npm run test:licensing`, `npx tsc --noEmit`, `npx prisma validate` and `npm run build`. The licensing checks mock Stripe, email and database boundaries and exercise rejection, snapshot and receipt behaviour without sending messages or processing payments. Hosted Stripe test-mode checkout, database recording and real receipt delivery have also passed; see `SERVICE-TEST-RESULTS.md`. Confirm the intended production configuration and actual audio delivery separately before launch.
 
 ### Privacy and analytics browser test
 
