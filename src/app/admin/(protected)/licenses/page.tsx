@@ -86,6 +86,7 @@ export default function AdminLicensesPage() {
         </button>
       </div>
 
+      <p className="mb-5 text-sm text-lo"><a href="/admin/licensing-checklist" className="text-blue">Licensing rollout & owner checklist</a> · <a href="/licensing" className="text-blue">View published agreement wording</a></p>
       {loading ? (
         <p className="text-sm text-lo">Loading…</p>
       ) : (
@@ -94,7 +95,7 @@ export default function AdminLicensesPage() {
             <div key={t.id} className="rounded-xs border border-line bg-panel p-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-hi">{t.name}</h3>
-                <span className="text-sm text-hi">£{t.defaultPrice}</span>
+                <span className="text-sm text-hi">{t.isExclusive ? "By enquiry" : `£${t.defaultPrice}`}</span>
               </div>
               <p className="mt-1 text-xs text-lo">{t.description}</p>
               <div className="mt-3 flex gap-3 text-xs">
@@ -115,7 +116,7 @@ export default function AdminLicensesPage() {
             <div className="space-y-3">
               <LabeledInput label="Name" value={editing.name} onChange={(v) => setEditing({ ...editing, name: v })} />
               <LabeledInput label="Description" value={editing.description || ""} onChange={(v) => setEditing({ ...editing, description: v })} />
-              <LabeledInput label="Default price (£)" value={String(editing.defaultPrice)} onChange={(v) => setEditing({ ...editing, defaultPrice: v as any })} />
+              {!editing.isExclusive && <LabeledInput label="Default price (£)" value={String(editing.defaultPrice)} onChange={(v) => setEditing({ ...editing, defaultPrice: v as any })} />}
               <LabeledInput
                 label="File formats (comma separated: MP3, WAV, STEMS)"
                 value={editing.fileFormats.join(", ")}
@@ -135,7 +136,7 @@ export default function AdminLicensesPage() {
               </div>
               <div className="flex flex-wrap gap-4 text-sm text-hi">
                 <Checkbox label="Music videos" checked={editing.musicVideos} onChange={(v) => setEditing({ ...editing, musicVideos: v })} />
-                <Checkbox label="Performance rights" checked={editing.performanceRights} onChange={(v) => setEditing({ ...editing, performanceRights: v })} />
+                <Checkbox label="Paid broadcast campaigns" checked={editing.performanceRights} onChange={(v) => setEditing({ ...editing, performanceRights: v })} />
                 <Checkbox label="Commercial use" checked={editing.commercialUse} onChange={(v) => setEditing({ ...editing, commercialUse: v })} />
                 <Checkbox label="Exclusive rights" checked={editing.isExclusive} onChange={(v) => setEditing({ ...editing, isExclusive: v })} />
               </div>

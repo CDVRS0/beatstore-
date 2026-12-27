@@ -17,6 +17,7 @@ const nextConfig = {
     ],
   },
   experimental: {
+    outputFileTracingIncludes: { "/api/*": ["./public/fonts/DejaVuSans.ttf", "./docs/licensing/summary-and-checklist.pdf"] },
     serverComponentsExternalPackages: ["@prisma/client", "bcryptjs"],
   },
 };

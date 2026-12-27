@@ -1,15 +1,16 @@
 "use client";
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { GENRE_OPTIONS, MOOD_OPTIONS, KEY_OPTIONS } from "@/lib/utils";
+import { categoryKey } from "@/lib/catalogue";
 
-export default function FilterSidebar() {
+export default function FilterSidebar({ genres, moods, keys }: { genres: string[]; moods: string[]; keys: string[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
 
   function updateParam(key: string, value: string | null) {
     const next = new URLSearchParams(params.toString());
+    next.delete("page");
     if (value) next.set(key, value);
     else next.delete(key);
     router.push(`${pathname}?${next.toString()}`);
@@ -17,7 +18,7 @@ export default function FilterSidebar() {
 
   function toggleMulti(key: string, value: string) {
     const current = params.get(key)?.split(",").filter(Boolean) ?? [];
-    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    const next = current.some((v) => categoryKey(v) === categoryKey(value)) ? current.filter((v) => categoryKey(v) !== categoryKey(value)) : [...current, value];
     updateParam(key, next.length ? next.join(",") : null);
   }
 
@@ -26,45 +27,68 @@ export default function FilterSidebar() {
 
   return (
     <aside className="w-full shrink-0 space-y-6 md:w-56">
-      <div>
+      <form action={pathname} role="search" className="space-y-2" onSubmit={(event) => {
+        event.preventDefault();
+        const value = new FormData(event.currentTarget).get("q");
+        updateParam("q", typeof value === "string" ? value.trim() : null);
+      }}>
+        <label htmlFor="catalogue-query" className="text-xs font-bold uppercase text-lo">Search beats</label>
+        <input id="catalogue-query" name="q" defaultValue={params.get("q") ?? ""} className="w-full rounded-xs border border-line bg-panel px-2 py-1.5 text-sm text-hi" />
+        <button className="rounded-xs border border-line px-2 py-1 text-xs text-hi">Search</button>
+      </form>
+      <label className="block text-xs font-bold uppercase text-lo">
+        Sort by
+        <select value={params.get("sort") ?? "new"} onChange={(e) => updateParam("sort", e.target.value)}
+          className="mt-2 w-full rounded-xs border border-line bg-panel px-2 py-1.5 text-xs text-hi">
+          <option value="new">Newest</option>
+          <option value="featured">Featured</option>
+          <option value="popular">Most played</option>
+          <option value="price-asc">Lowest starting price</option>
+          <option value="price-desc">Highest starting price</option>
+        </select>
+      </label>
+      {genres.length > 0 && <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-lo">Genre</h3>
         <div className="flex flex-wrap gap-1.5">
-          {GENRE_OPTIONS.map((g) => (
+          {genres.map((g) => (
             <button
               key={g}
+              aria-pressed={activeGenres.some((value) => categoryKey(value) === categoryKey(g))}
               onClick={() => toggleMulti("genre", g)}
               className={`rounded-xs border px-2 py-1 text-xs transition ${
-                activeGenres.includes(g) ? "border-blue bg-blue/10 text-blue" : "border-line text-lo hover:text-hi"
+                activeGenres.some((value) => categoryKey(value) === categoryKey(g)) ? "border-blue bg-blue/10 text-blue" : "border-line text-lo hover:text-hi"
               }`}
             >
               {g}
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
-      <div>
+      {moods.length > 0 && <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-lo">Mood</h3>
         <div className="flex flex-wrap gap-1.5">
-          {MOOD_OPTIONS.map((m) => (
+          {moods.map((m) => (
             <button
               key={m}
+              aria-pressed={activeMoods.some((value) => categoryKey(value) === categoryKey(m))}
               onClick={() => toggleMulti("mood", m)}
               className={`rounded-xs border px-2 py-1 text-xs transition ${
-                activeMoods.includes(m) ? "border-blue bg-blue/10 text-blue" : "border-line text-lo hover:text-hi"
+                activeMoods.some((value) => categoryKey(value) === categoryKey(m)) ? "border-blue bg-blue/10 text-blue" : "border-line text-lo hover:text-hi"
               }`}
             >
               {m}
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
       <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-lo">BPM range</h3>
         <div className="flex items-center gap-2">
           <input
             type="number"
+            aria-label="Minimum BPM"
             placeholder="Min"
             defaultValue={params.get("bpmMin") ?? ""}
             onBlur={(e) => updateParam("bpmMin", e.target.value || null)}
@@ -73,6 +97,7 @@ export default function FilterSidebar() {
           <span className="text-lo">–</span>
           <input
             type="number"
+            aria-label="Maximum BPM"
             placeholder="Max"
             defaultValue={params.get("bpmMax") ?? ""}
             onBlur={(e) => updateParam("bpmMax", e.target.value || null)}
@@ -84,12 +109,13 @@ export default function FilterSidebar() {
       <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-lo">Key</h3>
         <select
-          defaultValue={params.get("key") ?? ""}
+          aria-label="Musical key"
+          value={params.get("key") ?? ""}
           onChange={(e) => updateParam("key", e.target.value || null)}
           className="w-full rounded-xs border border-line bg-panel px-2 py-1.5 text-xs text-hi"
         >
           <option value="">Any key</option>
-          {KEY_OPTIONS.map((k) => (
+          {keys.map((k) => (
             <option key={k} value={k}>{k}</option>
           ))}
         </select>

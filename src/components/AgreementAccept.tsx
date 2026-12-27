@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { trackJourney } from "@/lib/journey";
 import { useCartStore } from "@/context/CartContext";
 import toast from "react-hot-toast";
 
@@ -28,6 +29,7 @@ export default function AgreementAccept({
       price: license.price,
       agreementAccepted: true,
     });
+    trackJourney("add_to_cart");
     toast.success(`${license.name} added to cart`);
     router.push("/cart");
   }
@@ -42,7 +44,7 @@ export default function AgreementAccept({
           className="mt-1 h-4 w-4 shrink-0 accent-blue"
         />
         <span>
-          I have read and agree to the licensing terms above for <strong>{license.name}</strong> on{" "}
+          I have read and agree to the Standard terms and tier licence above for <strong>{license.name}</strong> on{" "}
           <strong>{beat.title}</strong>.
         </span>
       </label>

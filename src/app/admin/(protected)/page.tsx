@@ -9,7 +9,7 @@ export default async function AdminOverviewPage() {
   const [revenueAgg, orderCount, beatCount, customerCount, recentOrders] = await Promise.all([
     prisma.order.aggregate({ where: { status: "PAID" }, _sum: { total: true } }),
     prisma.order.count({ where: { status: "PAID" } }),
-    prisma.beat.count(),
+    prisma.beat.count({ where: { status: "PUBLISHED" } }),
     prisma.customer.count(),
     prisma.order.findMany({
       where: { status: "PAID" },
@@ -30,9 +30,10 @@ export default async function AdminOverviewPage() {
       <h1 className="mb-6 font-display text-2xl font-bold text-hi">Overview</h1>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatCard label="Total revenue" value={formatPrice(Number(revenueAgg._sum.total || 0))} />
-        <StatCard label="Last 30 days" value={formatPrice(Number(revenue30d._sum.total || 0))} />
-        <StatCard label="Orders" value={String(orderCount)} />
+        <StatCard label="Recorded paid order revenue" value={formatPrice(Number(revenueAgg._sum.total || 0))} />
+        <StatCard label="Paid orders created in last 30 days" value={formatPrice(Number(revenue30d._sum.total || 0))} />
+        <StatCard label="Successful orders" value={String(orderCount)} />
+        <StatCard label="Average paid order" value={formatPrice(orderCount ? Number(revenueAgg._sum.total || 0) / orderCount : 0)} />
         <StatCard label="Beats live" value={String(beatCount)} sub={`${customerCount} customer accounts`} />
       </div>
 

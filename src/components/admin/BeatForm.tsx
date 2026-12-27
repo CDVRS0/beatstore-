@@ -19,6 +19,8 @@ type ExistingBeat = {
   id: string;
   title: string;
   description: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
   bpm: number;
   key: string;
   genre: string;
@@ -43,6 +45,8 @@ export default function BeatForm({
   const tempId = existing?.id || `new-${Date.now()}`;
 
   const [title, setTitle] = useState(existing?.title || "");
+  const [seoTitle, setSeoTitle] = useState(existing?.seoTitle ?? "");
+  const [seoDescription, setSeoDescription] = useState(existing?.seoDescription ?? "");
   const [description, setDescription] = useState(existing?.description || "");
   const [bpm, setBpm] = useState(existing?.bpm?.toString() || "140");
   const [key, setKey] = useState(existing?.key || KEY_OPTIONS[0]);
@@ -109,12 +113,14 @@ export default function BeatForm({
       let beatId = existing?.id;
 
       if (isEdit) {
-        await fetch(`/api/beats/${existing!.id}`, {
+        const response = await fetch(`/api/beats/${existing!.id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             title,
             description,
+            seoTitle,
+            seoDescription,
             bpm: parseInt(bpm),
             key,
             genre,
@@ -130,6 +136,7 @@ export default function BeatForm({
             })).filter((l) => l.id),
           }),
         });
+        if (!response.ok) throw new Error("Failed to update beat");
       } else {
         if (selectedTemplateIds.length === 0) {
           toast.error("Select at least one license type");
@@ -142,6 +149,8 @@ export default function BeatForm({
           body: JSON.stringify({
             title,
             description,
+            seoTitle,
+            seoDescription,
             bpm: parseInt(bpm),
             key,
             genre,
@@ -191,6 +200,13 @@ export default function BeatForm({
 
         <Field label="Description">
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="input" />
+        </Field>
+
+        <Field label="Search page title (optional)">
+          <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} maxLength={100} className="input" />
+        </Field>
+        <Field label="Search and sharing description (optional)">
+          <textarea value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} maxLength={240} rows={2} className="input" />
         </Field>
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">

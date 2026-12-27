@@ -23,6 +23,8 @@ export default async function EditBeatPage({ params }: { params: { id: string } 
           id: beat.id,
           title: beat.title,
           description: beat.description,
+          seoTitle: beat.seoTitle,
+          seoDescription: beat.seoDescription,
           bpm: beat.bpm,
           key: beat.key,
           genre: beat.genre,

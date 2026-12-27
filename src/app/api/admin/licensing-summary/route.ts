@@ -1,0 +1,12 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { readFile } from "fs/promises";
+import path from "path";
+import { NextResponse } from "next/server";
+
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any)?.role !== "admin") return new NextResponse("Unauthorized", { status: 401 });
+  const content = await readFile(path.join(process.cwd(), "docs/licensing/summary-and-checklist.pdf"));
+  return new NextResponse(new Uint8Array(content), { headers: { "Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=CDVLABS-licensing-summary-and-checklist.pdf", "Cache-Control": "private, no-store" } });
+}
