@@ -13,6 +13,7 @@ export default function CartPage() {
   const { items, removeItem, total } = useCartStore();
   const { data: session } = useSession();
   const [email, setEmail] = useState(session?.user?.email || "");
+  const [address, setAddress] = useState("");
   const [name, setName] = useState("");
   const [songTitles, setSongTitles] = useState<Record<string, string>>({});
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -21,7 +22,7 @@ export default function CartPage() {
   const [loading, setLoading] = useState(false);
 
   async function handleCheckout() {
-    if (!name.trim() || !termsAccepted || !immediateAccess || !adult) {
+    if (!address.trim() || !name.trim() || !termsAccepted || !immediateAccess || !adult) {
       toast.error("Enter your legal name and complete each checkout confirmation");
       return;
     }
@@ -39,7 +40,7 @@ export default function CartPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email, customerName: name.trim(), termsVersion: TERMS_VERSION, termsAccepted, immediateAccess, adult,
+          email, customerName: name.trim(), customerAddress: address.trim(), termsVersion: TERMS_VERSION, termsAccepted, immediateAccess, adult,
           items: items.map((i) => ({ beatId: i.beatId, licenseId: i.licenseId, expectedPrice: i.price, newSongTitle: songTitles[i.licenseId]?.trim() })),
         }),
       });
@@ -114,6 +115,8 @@ export default function CartPage() {
         />
       </div>
 
+      <label className="mt-4 block text-xs text-lo" htmlFor="buyer-address">Artist postal address (for your agreement)</label>
+      <textarea id="buyer-address" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" maxLength={1000} required className="mt-1 w-full rounded-xs border border-line bg-panel px-4 py-3 text-sm text-hi" />
       <div className="mt-6 space-y-4 rounded-xs border border-line bg-panel p-5 text-sm text-lo">
         <label className="flex items-start gap-3"><input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-1 accent-blue" /><span>I accept the <Link href="/licensing#standard-terms" className="text-blue">Standard terms</Link> and each tier licence listed below (version {TERMS_VERSION}).</span></label>
         <ul className="space-y-2 pl-7">{items.map((item) => <li key={item.licenseId}><Link href={`/license-agreement/${item.beatId}/${item.licenseId}`} className="text-blue">{item.beatTitle} — {item.licenseName}</Link></li>)}</ul>
@@ -124,7 +127,7 @@ export default function CartPage() {
 
       <button
         onClick={handleCheckout}
-        disabled={loading || !termsAccepted || !immediateAccess || !adult || !name.trim()}
+        disabled={loading || !address.trim() || !termsAccepted || !immediateAccess || !adult || !name.trim()}
         className="mt-4 w-full rounded-xs bg-blue py-3.5 text-sm font-bold text-hi transition hover:opacity-90 disabled:opacity-50"
       >
         {loading ? "Redirecting to payment…" : "Proceed to checkout"}

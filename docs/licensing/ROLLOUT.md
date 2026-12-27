@@ -35,3 +35,11 @@ Run `npm run test:licensing`, `npx tsc --noEmit`, `npx prisma validate` and `npm
 ### Privacy and analytics browser test
 
 Start an isolated test instance with `NEXT_PUBLIC_GA_ID=G-CONSENTTEST npm run dev -- --port 3101`. Then run `TEST_BASE_URL=http://127.0.0.1:3101 npm run test:privacy`. Install a Playwright Chromium browser first (`npx playwright install chromium`), or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an existing Chromium executable. The test intercepts the Google tag and collection endpoints; it sends no analytics to Google and makes no purchase. It checks consent before/after opt-in, decline persistence, withdrawal, analytics-cookie removal, essential-cookie preservation, privacy notice contents/links and unchecked checkout confirmations. It does not establish that the business follows the notice or replace a real payment/email integration test.
+
+## Updated agreement pack and artist address
+
+The December 27 replacement ZIP contains six DOCX agreements; the described seventh privacy-notice file is absent. The store privacy page uses the supplied 6-year order/licence and 12-month unsuccessful-enquiry retention wording, UK GDPR rights, controller address and confirmed Stripe/Vercel/Neon/Resend providers. The separate main website notice still needs its corresponding update in that site's repository.
+
+Apply nullable Order.customerAddress before deploying. New checkouts require the artist postal address and include it in the licence PDF, including the agreement body; historical orders explicitly show when no address was recorded. The supplied agreement text still labels itself 1.0; preserve existing order snapshots when updating catalogue templates. Replacement download PDFs are under public/licensing/updated.
+
+Admin > Beats > Edit provides per-tier price inputs, including Exclusive. This records a catalogue price; the public Exclusive action remains Enquire. There is no buyer-specific negotiated-price invoice/payment-link flow or automatic exclusive signing. Agree the fee and obtain both signatures manually before marking the beat sold.

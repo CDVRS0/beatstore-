@@ -8,6 +8,7 @@ export type LicenceRecord = {
   orderNumber: string; customerName: string; beatTitle: string; licenseName: string;
   purchaseDate: Date; termsVersion: string; agreement: string; consentText: string | null;
   consentAt: Date | null;
+  customerAddress?: string | null;
   newSongTitle?: string | null;
 };
 
@@ -50,7 +51,7 @@ async function textPdf(title: string, body: string, date: Date) {
 }
 
 export function createLicencePdf(record: LicenceRecord) {
-  const details = `Order: ${record.orderNumber}\nArtist (legal name): ${record.customerName}\nBeat: ${record.beatTitle}\nLicence: ${record.licenseName}\nPurchase / effective date: ${record.purchaseDate.toISOString()}\nTerms version: ${record.termsVersion}\nProducer: ${PRODUCER}\nContact: ${CONTACT_EMAIL}\nAddress for service: ${SERVICE_ADDRESS}\nStore privacy notice: https://beats.cdvrswrld.com/privacy\n\n${record.consentAt ? `Immediate access consent recorded: ${record.consentAt.toISOString()}\n${record.consentText}\nThe 14-day cancellation right ends when downloading starts.` : "Historical order: no new checkout consent is asserted by this document."}\n\n${personaliseAgreement(record)}`;
+  const details = `Order: ${record.orderNumber}\nArtist (legal name): ${record.customerName}\nArtist postal address: ${record.customerAddress || "Not recorded on historical order"}\nBeat: ${record.beatTitle}\nLicence: ${record.licenseName}\nPurchase / effective date: ${record.purchaseDate.toISOString()}\nTerms version: ${record.termsVersion}\nProducer: ${PRODUCER}\nContact: ${CONTACT_EMAIL}\nAddress for service: ${SERVICE_ADDRESS}\nStore privacy notice: https://beats.cdvrswrld.com/privacy\n\n${record.consentAt ? `Immediate access consent recorded: ${record.consentAt.toISOString()}\n${record.consentText}\nThe 14-day cancellation right ends when downloading starts.` : "Historical order: no new checkout consent is asserted by this document."}\n\n${personaliseAgreement(record)}\n\nArtist postal address: ${record.customerAddress || "Not recorded on historical order"}`;
   return textPdf("CDVLABS Licence Confirmation", details, record.purchaseDate);
 }
 

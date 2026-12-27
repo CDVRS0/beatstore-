@@ -13,6 +13,7 @@ import { TERMS_VERSION, IMMEDIATE_ACCESS_CONSENT, fullAgreement, findTier } from
 const schema = z.object({
   email: z.string().email(),
   customerName: z.string().trim().min(1).max(150),
+  customerAddress: z.string().trim().min(5).max(1000),
   termsVersion: z.literal(TERMS_VERSION),
   termsAccepted: z.literal(true),
   immediateAccess: z.literal(true),
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid checkout payload" }, { status: 400 });
   }
-  const { email, items, customerName } = parsed.data;
+  const { email, items, customerName, customerAddress } = parsed.data;
   if (new Set(items.map((item) => item.beatId)).size !== items.length) return NextResponse.json({ error: "Choose only one licence per beat" }, { status: 400 });
 
   // Re-fetch authoritative price/terms server-side — never trust client-supplied prices.
@@ -71,6 +72,7 @@ export async function POST(req: Request) {
       customerId,
       customerEmail: email,
       customerName,
+      customerAddress,
       termsVersion: TERMS_VERSION,
       termsAcceptedAt: new Date(),
       immediateAccessAt: new Date(),

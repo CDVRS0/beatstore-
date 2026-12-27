@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     for (const [index, item] of order.items.entries()) {
       if (!item.agreementSnapshot) continue;
       const record = {
-        orderNumber: order.orderNumber, customerName: order.customerName || "Buyer named on original order",
+        orderNumber: order.orderNumber, customerAddress: order.customerAddress, customerName: order.customerName || "Buyer named on original order",
         beatTitle: item.beatTitle, licenseName: item.licenseName, purchaseDate: paidAt,
         newSongTitle: item.newSongTitle,
         termsVersion: order.termsVersion || "Historical terms", agreement: item.agreementSnapshot,
