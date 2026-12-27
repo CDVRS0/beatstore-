@@ -1,6 +1,5 @@
 import Link from "next/link";
 import LicensingLinks from "./LicensingLinks";
-import { PRODUCER, CONTACT_EMAIL, SERVICE_ADDRESS } from "@/lib/licensing";
 import Image from "next/image";
 import AnalyticsPreferences from "./AnalyticsPreferences";
 import Newsletter from "./Newsletter";
@@ -49,12 +48,10 @@ export default function Footer() {
             </ul>
           </div>
 
-          <div><Newsletter /><AnalyticsPreferences /></div>
+          <div><Newsletter /><AnalyticsPreferences showControl={false} /></div>
         </div>
 
         <div className="mt-8 space-y-3 border-t border-line pt-6 text-xs text-lo">
-          <p>{PRODUCER}. <a href={`mailto:${CONTACT_EMAIL}`} className="text-blue">{CONTACT_EMAIL}</a></p>
-          <p>Address for service: {SERVICE_ADDRESS}.</p>
           <LicensingLinks />
           <Link href="/privacy" className="inline-block text-blue">Store privacy & cookies</Link>
         </div>

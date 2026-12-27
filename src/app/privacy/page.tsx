@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PRODUCER, SERVICE_ADDRESS } from "@/lib/licensing";
+import AnalyticsPreferences from "@/components/AnalyticsPreferences";
 
 const PRIVACY_EMAIL = "npglobalmusic@gmail.com";
 
@@ -18,6 +19,7 @@ export default function PrivacyPage() {
   return <div className="mx-auto max-w-3xl space-y-7 px-4 py-12 md:px-8">
     <h1 className="font-display text-3xl font-bold text-hi">Store privacy & cookies</h1>
     {sections.map(([title, body]) => <section key={title}><h2 className="text-lg font-bold text-hi">{title}</h2><p className="mt-2 text-sm leading-relaxed text-lo">{body}</p></section>)}
+    <section><h2 className="text-lg font-bold text-hi">Store analytics preferences</h2><AnalyticsPreferences /></section>
     <p className="text-sm text-blue"><a href="https://www.cdvrswrld.com/privacy">Main website privacy notice</a></p>
   </div>;
 }
