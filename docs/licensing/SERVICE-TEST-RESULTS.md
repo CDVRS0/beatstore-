@@ -59,3 +59,11 @@ The earlier standalone delivery check also passed: `CDVLABS receipt delivery tes
 
 - `npm run check:test-services`: read-only provider readiness. Supply `TEST_EXPECTED_STRIPE_ACCOUNT_ID` in the trusted Preview build environment; it refuses live Stripe keys and prints only safe diagnostic fields.
 - `npm run test:receipt-email`: one clearly labelled real email to the store owner's address with sample PDFs. Guarded to the licensing Preview branch and a test-mode Stripe key; not part of the normal build.
+
+## Production release — 27 December 2026
+
+Live deployment `dpl_HdNCSP9DdKzBs4eicyi77MkokUsh` serves beats.cdvrswrld.com from reconciled commit `a0e4e61dd926bc5afdc8410764531ed3683d916d`. The production growth branch was merged to preserve collections, enquiries, refunds, digital products, campaigns, attribution and receipt recovery. New PDF attachments use the existing receipt service; checkout retains rate limits, locked beat availability checks and legal confirmations.
+
+The initial schema-push deployment was rejected for potential data loss and never promoted. No data-loss override was used. Backup branch `br-blue-wind-aisi0t3l` preserves the original database state. Only explicit nullable licensing/address columns were added. Existing 12 beats, 4 orders, 3 collections and 4 enquiries remained intact. Historical agreement snapshots prefer the original per-order agreementText.
+
+Production preflight passed live Stripe account/charges, all webhook events, callback origins, R2 metadata access and no pending/synthetic orders. The production build and licence catalogue update passed. Mocked checkout/payment/receipt/PDF/download regression checks, TypeScript and existing campaign-email tests passed after reconciliation. Public home/shop/services/cart/privacy/licensing/beat pages and updated PDF downloads returned HTTP 200. The live beat page shows Exclusive Enquire and By enquiry, GBP tier prices, producer credit and Standard terms. Privacy contains the requested npglobalmusic@gmail.com contact and retention. No real live payment was made for this verification.
