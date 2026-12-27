@@ -72,7 +72,7 @@ export async function sendOrderConfirmationEmail(params: {
       <p style="color:#8A8F98;font-size:12px;">${params.consentAt ? `Immediate access consent recorded ${params.consentAt.toISOString()}: ${escapeHtml(params.consentText || "")}. The cancellation right ends when downloading starts.` : ""}</p>
       <p style="color:#8A8F98;font-size:12px;">Cameron Dankwa, trading as CDVLABS. itscdvrs@gmail.com. c/o No Pressure Entertainment Ltd, The Type Building, Grind And Ghost, Floor 1, 11 Chimney Walk, Stratford, London, E15 2TP. <a href="${SITE_URL}/privacy">Privacy</a>. Complaints and upgrades: email us with your order number.</p>
       <p style="color:#8A8F98;font-size:12px;margin-top:24px;">
-        Download links expire in 7 days. Save your files somewhere safe. Need a re-send? Email itscdvrs@gmail.com.
+        ${escapeHtml(params.expiryMessage ?? "Download links expire in 7 days. Save your files somewhere safe. Need a re-send? Email itscdvrs@gmail.com.")}
       </p>
     </div>
   </div>`;
