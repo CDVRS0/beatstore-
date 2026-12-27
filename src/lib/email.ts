@@ -24,7 +24,7 @@ async function sendWithFallback<T>(handler: () => Promise<T>) {
   try {
     return await handler();
   } catch (error) {
-    console.error("Email send failed", error);
+    console.error("Email send failed");
     return { data: null, error };
   }
 }

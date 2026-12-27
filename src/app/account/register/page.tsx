@@ -57,8 +57,9 @@ export default function CustomerRegisterPage() {
         <input
           type="password"
           required
-          minLength={8}
-          placeholder="Password (min 8 characters)"
+          minLength={12}
+          maxLength={72}
+          placeholder="Password (min 12 characters)"
           value={form.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })}
           className="w-full rounded-xs border border-line bg-panel px-4 py-3 text-sm text-hi placeholder:text-lo focus:border-blue"

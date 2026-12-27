@@ -1,8 +1,10 @@
+import { secureRoute } from "@/lib/http-security";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createLicencePdf, createSplitSheetPdf } from "@/lib/licence-pdf";
 
-export async function GET(req: Request, { params }: { params: { token: string } }) {
+async function handleGET(req: Request, { params: paramsPromise }: { params: Promise<{ token: string }> }) {
+  const params = await paramsPromise;
   const item = await prisma.orderItem.findUnique({ where: { downloadToken: params.token }, include: { order: true } });
   if (!item || item.order.status !== "PAID" || !item.agreementSnapshot) return new NextResponse("Document unavailable", { status: 404 });
   const kind = new URL(req.url).searchParams.get("kind") || "licence";
@@ -12,3 +14,5 @@ export async function GET(req: Request, { params }: { params: { token: string } 
   const content = kind === "licence" ? await createLicencePdf(record) : await createSplitSheetPdf(record);
   return new NextResponse(new Uint8Array(content), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${kind}.pdf"`, "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/order-documents/[token]" });

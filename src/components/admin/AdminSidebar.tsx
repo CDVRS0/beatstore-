@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import SignOutButton from "@/components/SignOutButton";
 
 const NAV = [
+  { href: "/admin/security", label: "Security events" },
   { href: "/admin", label: "Overview" },
   { href: "/admin/analytics", label: "Analytics" },
   { href: "/admin/reconciliation", label: "Stripe reconciliation" },

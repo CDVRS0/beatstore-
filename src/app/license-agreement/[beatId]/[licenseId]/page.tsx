@@ -10,10 +10,11 @@ import { formatPrice } from "@/lib/utils";
 import AgreementAccept from "@/components/AgreementAccept";
 
 export default async function LicenseAgreementPage({
-  params,
+  params: paramsPromise,
 }: {
-  params: { beatId: string; licenseId: string };
+  params: Promise<{ beatId: string; licenseId: string }>;
 }) {
+  const params = await paramsPromise;
   const license = await prisma.license.findFirst({
     where: { id: params.licenseId, ...storeLicenseWhere },
     include: { beat: true },

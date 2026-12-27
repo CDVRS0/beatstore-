@@ -1,5 +1,7 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { limitRequest } from "@/lib/request-limit";
+import { auditSecurity } from "@/lib/security-audit";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import "@/lib/auth-url";
@@ -26,12 +28,15 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
+      async authorize(credentials, request) {
+        if (typeof credentials?.email !== "string" || typeof credentials?.password !== "string" || !credentials.email || credentials.email.length > 254 || !credentials.password || credentials.password.length > 1024) return null;
+        const attempt = new Request(process.env.NEXTAUTH_URL || "http://localhost:3000", { headers: request.headers as HeadersInit });
+        if (await limitRequest(attempt, "login-admin", credentials.email.trim().toLowerCase(), 10, 15)) return null;
         const admin = await prisma.admin.findUnique({ where: { email: credentials.email } });
-        if (!admin) return null;
+        if (!admin) { await auditSecurity("login_rejected", "login-admin", 401); return null; }
         const valid = await bcrypt.compare(credentials.password, admin.passwordHash);
-        if (!valid) return null;
+        if (!valid) { await auditSecurity("login_rejected", "login-admin", 401); return null; }
+        await auditSecurity("login_accepted", "login-admin", 200);
         return { id: admin.id, email: admin.email, name: admin.name, role: "admin" };
       },
     }),
@@ -42,12 +47,15 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
+      async authorize(credentials, request) {
+        if (typeof credentials?.email !== "string" || typeof credentials?.password !== "string" || !credentials.email || credentials.email.length > 254 || !credentials.password || credentials.password.length > 1024) return null;
+        const attempt = new Request(process.env.NEXTAUTH_URL || "http://localhost:3000", { headers: request.headers as HeadersInit });
+        if (await limitRequest(attempt, "login-customer", credentials.email.trim().toLowerCase(), 10, 15)) return null;
         const customer = await prisma.customer.findUnique({ where: { email: credentials.email } });
-        if (!customer || !customer.passwordHash) return null;
+        if (!customer || !customer.passwordHash) { await auditSecurity("login_rejected", "login-customer", 401); return null; }
         const valid = await bcrypt.compare(credentials.password, customer.passwordHash);
-        if (!valid) return null;
+        if (!valid) { await auditSecurity("login_rejected", "login-customer", 401); return null; }
+        await auditSecurity("login_accepted", "login-customer", 200);
         return { id: customer.id, email: customer.email, name: customer.name ?? "", role: "customer" };
       },
     }),

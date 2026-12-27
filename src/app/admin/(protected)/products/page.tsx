@@ -35,7 +35,8 @@ async function saveProduct(form: FormData) {
   redirect(path + "?result=saved");
 }
 
-export default async function ProductsAdmin({ searchParams }: { searchParams: { result?: string } }) {
+export default async function ProductsAdmin({ searchParams: searchParamsPromise }: { searchParams: Promise<{ result?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const products = await prisma.digitalProduct.findMany({ orderBy: { name: "asc" } });
   const input = "mt-1 block w-full rounded-xs border border-line bg-void p-2";
   return (

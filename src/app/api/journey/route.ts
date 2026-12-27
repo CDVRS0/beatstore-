@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { limitRequest } from "@/lib/request-limit";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -7,7 +8,7 @@ const visitor = z.object({ visitor: z.string().uuid() });
 const tag = z.string().max(80).regex(/^[a-z0-9][a-z0-9_.-]*$/i).optional();
 const event = visitor.extend({ kind: z.enum(journeyKinds), source: tag, campaign: tag });
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const parsed = event.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400 });
   const { visitor, kind, source, campaign } = parsed.data;
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
   return new Response(null, { status: 204 });
 }
 
-export async function DELETE(request: Request) {
+async function handleDELETE(request: Request) {
   const parsed = visitor.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400 });
   await prisma.$transaction([
@@ -30,3 +31,7 @@ export async function DELETE(request: Request) {
   ]);
   return new Response(null, { status: 204 });
 }
+
+export const POST = secureRoute(handlePOST, { scope: "/api/journey" });
+
+export const DELETE = secureRoute(handleDELETE, { scope: "/api/journey" });

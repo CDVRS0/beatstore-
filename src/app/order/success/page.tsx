@@ -5,7 +5,8 @@ export const dynamic = "force-dynamic";
 import { formatPrice } from "@/lib/utils";
 import ClearCartOnLoad from "@/components/ClearCartOnLoad";
 
-export default async function OrderSuccessPage({ searchParams }: { searchParams: { order?: string; session_id?: string } }) {
+export default async function OrderSuccessPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ order?: string; session_id?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const orderNumber = searchParams.order;
   const sessionId = searchParams.session_id;
   const order = typeof orderNumber === "string" && typeof sessionId === "string" && sessionId.startsWith("cs_")

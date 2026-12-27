@@ -34,7 +34,8 @@ async function saveTurnaround(form: FormData) {
   redirect("/admin/services?result=saved");
 }
 
-export default async function ServicesAdmin({ searchParams }: { searchParams: { result?: string } }) {
+export default async function ServicesAdmin({ searchParams: searchParamsPromise }: { searchParams: Promise<{ result?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const estimates = await prisma.serviceTurnaround.findMany();
   return (
     <div className="space-y-4">

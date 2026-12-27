@@ -1,7 +1,9 @@
+import { secureRoute } from "@/lib/http-security";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export async function GET(req: Request, { params }: { params: { token: string } }) {
+async function handleGET(req: Request, { params: paramsPromise }: { params: Promise<{ token: string }> }) {
+  const params = await paramsPromise;
   const item = await prisma.orderItem.findUnique({
     where: { downloadToken: params.token },
     include: { order: true, beat: { include: { files: true } }, license: true },
@@ -91,9 +93,10 @@ export async function GET(req: Request, { params }: { params: { token: string } 
           <dd>${escapeHtml((item.order.paidAt || item.order.createdAt).toLocaleDateString("en-GB"))}</dd>
         </dl>
         <div class="terms">${escapeHtml(item.agreementText || item.license.agreementText)}</div>
-        <button class="print" type="button" onclick="window.print()">Print / Save contract as PDF</button>
+        <button class="print" type="button">Print / Save contract as PDF</button>
       </section>
     </div>
+    <script>document.querySelector("button.print").addEventListener("click", function () { window.print(); });</script>
   </body>
   </html>`;
 
@@ -103,3 +106,5 @@ export async function GET(req: Request, { params }: { params: { token: string } 
 function escapeHtml(str: string) {
   return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/downloads/[token]" });

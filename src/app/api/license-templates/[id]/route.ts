@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -9,7 +10,8 @@ async function requireAdmin() {
   return session;
 }
 
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+async function handlePUT(req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -35,10 +37,15 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   return NextResponse.json({ template });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+async function handleDELETE(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await prisma.licenseTemplate.delete({ where: { id: params.id } });
   return NextResponse.json({ ok: true });
 }
+
+export const PUT = secureRoute(handlePUT, { scope: "/api/license-templates/[id]", maxBytes: 131_072 });
+
+export const DELETE = secureRoute(handleDELETE, { scope: "/api/license-templates/[id]", maxBytes: 131_072 });

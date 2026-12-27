@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -5,7 +6,7 @@ import { readCampaignArtwork } from "@/lib/campaign-media";
 import { readCampaignPresentation } from "@/lib/campaign-email";
 
 export const dynamic = "force-dynamic";
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const session = await getServerSession(authOptions);
   if ((session?.user as { role?: string })?.role !== "admin") return new Response(null, { status: 401 });
   const query = new URL(request.url).searchParams;
@@ -31,3 +32,5 @@ export async function GET(request: Request) {
     return new Response(null, { status: 404 });
   }
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/admin/campaign-artwork" });

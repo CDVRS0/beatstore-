@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession } from "next-auth";
@@ -12,7 +13,7 @@ async function requireAdmin() {
   return session;
 }
 
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -48,7 +49,7 @@ const createSchema = z.object({
   priceOverrides: z.record(z.string(), z.number()).optional(),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -106,3 +107,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ beat });
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/beats", maxBytes: 131_072 });
+
+export const POST = secureRoute(handlePOST, { scope: "/api/beats", maxBytes: 131_072 });

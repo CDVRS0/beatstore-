@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { publicUrl } from "@/lib/r2";
 import BeatForm from "@/components/admin/BeatForm";
 
-export default async function EditBeatPage({ params }: { params: { id: string } }) {
+export default async function EditBeatPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const [beat, templates] = await Promise.all([
     prisma.beat.findUnique({
       where: { id: params.id },

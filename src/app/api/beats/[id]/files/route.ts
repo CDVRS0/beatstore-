@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -10,13 +11,17 @@ async function requireAdmin() {
   return session;
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+async function handlePOST(req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { storageKey, fileName, kind, sizeBytes } = await req.json();
-  if (!storageKey || !fileName || !kind) {
-    return NextResponse.json({ error: "storageKey, fileName, and kind are required" }, { status: 400 });
+  if (typeof storageKey !== "string" || typeof fileName !== "string" || fileName.length > 255 || /[\r\n\x00]/.test(fileName) ||
+      !["MP3", "WAV", "STEMS"].includes(kind) || !/^[a-zA-Z0-9_-]{1,100}$/.test(params.id) ||
+      !storageKey.startsWith(`beats/${params.id}/files/`) || !/^beats\/[a-zA-Z0-9_-]+\/files\/[a-zA-Z0-9._-]{1,300}$/.test(storageKey) ||
+      (sizeBytes !== undefined && (!Number.isSafeInteger(sizeBytes) || sizeBytes < 0 || sizeBytes > 2147483647))) {
+    return NextResponse.json({ error: "Invalid file details or storage scope" }, { status: 400 });
   }
 
   const file = await prisma.beatFile.create({
@@ -26,7 +31,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   return NextResponse.json({ file });
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+async function handleDELETE(req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -47,3 +53,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
 
   return NextResponse.json({ ok: true });
 }
+
+export const POST = secureRoute(handlePOST, { scope: "/api/beats/[id]/files", maxBytes: 131_072 });
+
+export const DELETE = secureRoute(handleDELETE, { scope: "/api/beats/[id]/files", maxBytes: 131_072 });

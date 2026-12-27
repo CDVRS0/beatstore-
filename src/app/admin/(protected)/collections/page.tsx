@@ -32,7 +32,8 @@ async function saveCollection(form: FormData) {
   redirect("/admin/collections?saved=1");
 }
 
-export default async function CollectionsAdmin({ searchParams }: { searchParams: { saved?: string; error?: string } }) {
+export default async function CollectionsAdmin({ searchParams: searchParamsPromise }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const [collections, beats] = await Promise.all([
     prisma.collection.findMany({ orderBy: { name: "asc" }, include: { beats: true } }),
     prisma.beat.findMany({ orderBy: { title: "asc" }, select: { id: true, title: true, status: true } }),

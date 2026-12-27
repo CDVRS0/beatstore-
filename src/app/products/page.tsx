@@ -32,7 +32,8 @@ async function buyProduct(form: FormData) {
   redirect(session.url ?? "/products?error=1");
 }
 
-export default async function ProductsPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function ProductsPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const enabled = productsCheckoutEnabled();
   const products = enabled ? await prisma.digitalProduct.findMany({ where: { published: true }, orderBy: { name: "asc" } }) : [];
   return (

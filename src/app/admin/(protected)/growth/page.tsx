@@ -34,7 +34,8 @@ async function saveGoals(form: FormData) {
   redirect("/admin/growth?saved=1");
 }
 
-export default async function GrowthPage({ searchParams }: { searchParams: { saved?: string; error?: string; revenue?: string } }) {
+export default async function GrowthPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ saved?: string; error?: string; revenue?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7)));

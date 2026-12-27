@@ -41,7 +41,7 @@ const webhook = require("../src/app/api/webhooks/stripe/route").POST;
 const tier = LICENSE_TIERS[0];
 const validLicense = { ...tier, id: "license1", beatId: "beat1", price: tier.defaultPrice, agreementText: fullAgreement(tier.name), beat: { id: "beat1", title: "Test beat", status: "PUBLISHED", exclusiveSold: false } };
 const payload = { email: "buyer@example.com", customerName: "Test Artist", customerAddress: "1 Test Street, London, E15 2TP", termsVersion: "1.0", termsAccepted: true, immediateAccess: true, adult: true, items: [{ beatId: "beat1", licenseId: "license1", expectedPrice: 29.99, newSongTitle: "  Behave  " }] };
-function request(data: any) { return new Request("https://store.example/api/checkout", { method: "POST", body: JSON.stringify(data), headers:{"stripe-signature":"unit-test"} }); }
+function request(data: any) { return new Request("https://store.example/api/checkout", { method: "POST", body: JSON.stringify(data), headers:{"stripe-signature":"unit-test","origin":"https://store.example","content-type":"application/json"} }); }
 async function main() {
   for (const tier of LICENSE_TIERS) {
     assert.equal(tier.musicVideos, true, `${tier.name} must include full music videos`);

@@ -70,7 +70,8 @@ async function saveCampaign(form: FormData) {
   redirect(path + "?result=" + (operation === "save" ? "saved" : "approved"));
 }
 
-export default async function CampaignsPage({ searchParams }: { searchParams: { result?: string } }) {
+export default async function CampaignsPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ result?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const [drafts, audience, beats] = await Promise.all([
     prisma.campaignDraft.findMany(), campaignAudience(),
     prisma.beat.findMany({ where: { status: "PUBLISHED", exclusiveSold: false },

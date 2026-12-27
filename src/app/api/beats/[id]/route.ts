@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { NextResponse } from "next/server";
@@ -12,7 +13,8 @@ async function requireAdmin() {
   return session;
 }
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+async function handleGET(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -25,14 +27,16 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 // Public: increments play count. Called by the player once a preview has played for a few seconds.
-export async function PATCH(_req: Request, { params }: { params: { id: string } }) {
+async function handlePATCH(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   await prisma.beat
     .updateMany({ where: { id: params.id, status: "PUBLISHED" }, data: { playCount: { increment: 1 } } })
     .catch(() => {});
   return NextResponse.json({ ok: true });
 }
 
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+async function handlePUT(req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -91,7 +95,8 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   return NextResponse.json({ beat });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+async function handleDELETE(_req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -116,3 +121,11 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
 
   return NextResponse.json({ ok: true });
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/beats/[id]", maxBytes: 131_072 });
+
+export const PATCH = secureRoute(handlePATCH, { scope: "/api/beats/[id]", maxBytes: 131_072 });
+
+export const PUT = secureRoute(handlePUT, { scope: "/api/beats/[id]", maxBytes: 131_072 });
+
+export const DELETE = secureRoute(handleDELETE, { scope: "/api/beats/[id]", maxBytes: 131_072 });

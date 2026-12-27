@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { limitRequest } from "@/lib/request-limit";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -13,7 +14,7 @@ const contact = z.object({
   reference: z.union([z.literal(""), z.string().url().max(2048).regex(/^https?:\/\//i)]).optional(),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const parsed = contact.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "Check the contact details and reference link" }, { status: 400 });
@@ -28,3 +29,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ ok: true });
 }
+
+export const POST = secureRoute(handlePOST, { scope: "/api/contact" });

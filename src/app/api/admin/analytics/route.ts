@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { salesReport } from "@/lib/sales-report";
@@ -10,7 +11,7 @@ function csvCell(value: string | number) {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const session = await getServerSession(authOptions);
   if ((session?.user as { role?: string })?.role !== "admin") return new Response(null, { status: 401 });
   const { searchParams } = new URL(request.url);
@@ -37,3 +38,5 @@ export async function GET(request: Request) {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="cdvlabs-sales.csv"', "Cache-Control": "private, no-store" },
   });
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/admin/analytics" });

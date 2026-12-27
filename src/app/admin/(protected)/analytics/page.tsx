@@ -5,7 +5,8 @@ import { formatPrice } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export default async function Analytics({ searchParams }: { searchParams: { from?: string; to?: string } }) {
+export default async function Analytics({ searchParams: searchParamsPromise }: { searchParams: Promise<{ from?: string; to?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const { from, to } = searchParams;
   const [report, journey] = await Promise.all([salesReport(from, to), journeyReport(from, to)]);
   const money = (cents: number) => formatPrice(cents / 100);

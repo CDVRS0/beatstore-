@@ -1,3 +1,5 @@
+import { secureRoute } from "@/lib/http-security";
+import { auditSecurity } from "@/lib/security-audit";
 import type Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -7,7 +9,7 @@ import { sendRequestedBasketReminder } from "@/lib/basket-reminder";
 import { prisma } from "@/lib/prisma";
 import { sendBeatOrderReceipt } from "@/lib/beat-order-receipt";
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const body = await req.text();
   const signature = req.headers.get("stripe-signature");
 
@@ -19,7 +21,7 @@ export async function POST(req: Request) {
   try {
     event = stripe.webhooks.constructEvent(body, signature, secret);
   } catch (err: any) {
-    console.error("Stripe webhook signature verification failed:", err.message);
+    await auditSecurity("webhook_signature_rejected", "/api/webhooks/stripe", 400);
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
@@ -104,7 +106,7 @@ export async function POST(req: Request) {
       const receipt = await sendBeatOrderReceipt(order.id);
        if (receipt !== "accepted") return NextResponse.json({error:"Receipt retry required"},{status:503});
     } catch (error) {
-      console.error("Failed to record beat receipt delivery", error);
+      console.error("Failed to record beat receipt delivery");
     }
   }
 
@@ -149,3 +151,5 @@ export async function POST(req: Request) {
   }
   return NextResponse.json({ received: true });
 }
+
+export const POST = secureRoute(handlePOST, { scope: "/api/webhooks/stripe", origin: false, json: false, maxBytes: 1_048_576 });

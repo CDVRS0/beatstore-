@@ -29,7 +29,7 @@ export async function getDownloadUrl(key: string, fileName?: string, expiresInSe
   const command = new GetObjectCommand({
     Bucket: PRIVATE_BUCKET,
     Key: key,
-    ResponseContentDisposition: fileName ? `attachment; filename="${fileName}"` : undefined,
+    ResponseContentDisposition: fileName ? `attachment; filename="${fileName.replace(/[^a-zA-Z0-9._ -]/g, "_")}"; filename*=UTF-8\'\'${encodeURIComponent(fileName).replace(/[\'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase())}` : undefined,
   });
   return getSignedUrl(r2, command, { expiresIn: expiresInSeconds });
 }

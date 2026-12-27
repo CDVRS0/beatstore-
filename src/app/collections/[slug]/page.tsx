@@ -22,7 +22,8 @@ const getCollection = cache((slug: string) => prisma.collection.findUnique({
   },
 }));
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata({ params: paramsPromise }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await paramsPromise;
   const collection = await getCollection(params.slug);
   if (!collection?.beats.length) return {};
   const artwork = collection.beats.find(({ beat }) => beat.artworkKey)?.beat.artworkKey;
@@ -34,7 +35,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function CollectionPage({ params }: { params: { slug: string } }) {
+export default async function CollectionPage({ params: paramsPromise }: { params: Promise<{ slug: string }> }) {
+  const params = await paramsPromise;
   const collection = await getCollection(params.slug);
   if (!collection?.beats.length) notFound();
   return (

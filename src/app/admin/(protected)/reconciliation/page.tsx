@@ -45,7 +45,8 @@ async function reconcile(form: FormData) {
   redirect(path + "?result=" + (updated.count ? "saved" : "mismatch"));
 }
 
-export default async function ReconciliationPage({ searchParams }: { searchParams: { result?: string; order?: string } }) {
+export default async function ReconciliationPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ result?: string; order?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const orderNumber = typeof searchParams.order === "string" ? searchParams.order.trim().slice(0, 100) : "";
   const orders = await prisma.order.findMany({
     where: { status: { in: ["PAID", "REFUNDED"] }, stripePaymentIntent: { not: null }, ...(orderNumber && { orderNumber }) },

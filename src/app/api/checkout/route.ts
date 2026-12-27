@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { storeLicenseWhere } from "@/lib/store-licenses";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -16,17 +17,17 @@ import { TERMS_VERSION, IMMEDIATE_ACCESS_CONSENT, fullAgreement, findTier } from
 
 const schema = z.object({
   visitor: z.string().uuid().optional(), reminder: z.boolean().optional(),
-  email: z.string().email(),
+  email: z.string().trim().email().max(254),
   customerName: z.string().trim().min(1).max(150),
   customerAddress: z.string().trim().min(5).max(1000),
   termsVersion: z.literal(TERMS_VERSION),
   termsAccepted: z.literal(true),
   immediateAccess: z.literal(true),
   adult: z.literal(true),
-  items: z.array(z.object({ beatId: z.string(), licenseId: z.string(), expectedPrice: z.number().nonnegative(), newSongTitle: z.string().trim().max(200).refine((value) => !/[\r\n\x00-\x1f]/.test(value), "Use a single-line title").optional() })).min(1),
+  items: z.array(z.object({ beatId: z.string().min(1).max(100), licenseId: z.string().min(1).max(100), expectedPrice: z.number().nonnegative(), newSongTitle: z.string().trim().max(200).refine((value) => !/[\r\n\x00-\x1f]/.test(value), "Use a single-line title").optional() })).min(1).max(50),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
@@ -163,3 +164,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ url: checkoutSession.url, expiresAt: checkoutSession.expires_at });
 }
+
+export const POST = secureRoute(handlePOST, { scope: "/api/checkout" });

@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Digital product order", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 
-export default async function ProductSuccess({ searchParams }: { searchParams: { session_id?: string } }) {
+export default async function ProductSuccess({ searchParams: searchParamsPromise }: { searchParams: Promise<{ session_id?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const session = searchParams.session_id;
   const order = typeof session === "string" && /^cs_[a-zA-Z0-9_]+$/.test(session)
     ? await prisma.digitalProductOrder.findUnique({ where: { stripeSessionId: session }, select: { status: true, title: true, downloadToken: true } })

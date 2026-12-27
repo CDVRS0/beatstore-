@@ -1,10 +1,12 @@
+import { secureRoute } from "@/lib/http-security";
 import { digitalProductKey } from "@/lib/digital-products";
 import { prisma } from "@/lib/prisma";
 import { getDownloadUrl } from "@/lib/r2";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, { params }: { params: { token: string } }) {
+async function handleGET(_request: Request, { params: paramsPromise }: { params: Promise<{ token: string }> }) {
+  const params = await paramsPromise;
   if (!/^[0-9a-f-]{36}$/i.test(params.token)) return new Response(null, { status: 404 });
   const order = await prisma.digitalProductOrder.findUnique({ where: { downloadToken: params.token } });
   if (!order || order.status !== "PAID" || !process.env.R2_PRIVATE_BUCKET_NAME ||
@@ -15,3 +17,5 @@ export async function GET(_request: Request, { params }: { params: { token: stri
   const url = await getDownloadUrl(order.fileKey, fileName, 60);
   return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/products/download/[token]" });

@@ -1,4 +1,5 @@
 import { createHmac, randomInt } from "node:crypto";
+import { auditSecurity } from "@/lib/security-audit";
 import { prisma } from "@/lib/prisma";
 
 export async function limitRequest(request: Request, scope: string, identity: string, limit: number, minutes: number) {
@@ -20,7 +21,10 @@ export async function limitRequest(request: Request, scope: string, identity: st
         "expiresAt" = CASE WHEN "RequestLimit"."expiresAt" <= ${now} THEN EXCLUDED."expiresAt" ELSE "RequestLimit"."expiresAt" END
       RETURNING "hits"
     `;
-    if (result[0]?.hits > limit) return new Response("Too many requests", { status: 429, headers: { "Retry-After": String(minutes * 60) } });
+    if (result[0]?.hits > limit) {
+      await auditSecurity("rate_limited", scope, 429);
+      return new Response("Too many requests", { status: 429, headers: { "Retry-After": String(minutes * 60), "Cache-Control": "no-store" } });
+    }
   }
   if (randomInt(100) === 0) await prisma.requestLimit.deleteMany({ where: { expiresAt: { lte: now } } });
   return null;

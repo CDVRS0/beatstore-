@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { limitRequest } from "@/lib/request-limit";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -7,7 +8,7 @@ import { sendNewsletterWelcome } from "@/lib/email";
 
 const signup = z.object({ email: z.string().trim().email().max(254), consent: z.literal(true) });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const result = signup.safeParse(await req.json().catch(() => null));
   if (!result.success) {
     return NextResponse.json({ error: "Valid email and marketing consent required" }, { status: 400 });
@@ -26,3 +27,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ ok: true });
 }
+
+export const POST = secureRoute(handlePOST, { scope: "/api/newsletter" });

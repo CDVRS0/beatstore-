@@ -18,7 +18,8 @@ async function resendReceipt(form: FormData) {
   redirect(`/admin/orders?receipt=${result}`);
 }
 
-export default async function AdminOrdersPage({ searchParams }: { searchParams: { receipt?: string } }) {
+export default async function AdminOrdersPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ receipt?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const configured = receiptSendingConfigured();
   const messages: Record<string, string> = {
     accepted: "Resend accepted the receipt. Download links were refreshed.",

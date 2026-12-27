@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Review checkout selections", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 
-export default async function RecoverCart({ params }: { params: { token: string } }) {
+export default async function RecoverCart({ params: paramsPromise }: { params: Promise<{ token: string }> }) {
+  const params = await paramsPromise;
   if (!/^[0-9a-f-]{36}$/i.test(params.token)) notFound();
   const reminder = await prisma.basketReminder.findUnique({
     where: { token: params.token },

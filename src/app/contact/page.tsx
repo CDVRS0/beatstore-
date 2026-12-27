@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { services } from "@/lib/services";
 
-export default function ContactPage({ searchParams }: { searchParams: { service?: string } }) {
+export default function ContactPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ service?: string }> }) {
+  const searchParams = use(searchParamsPromise);
   const service = services.find(({ name }) => name === searchParams.service)?.name;
   const [form, setForm] = useState({ name: "", email: "", message: "", reference: "" });
   const [loading, setLoading] = useState(false);

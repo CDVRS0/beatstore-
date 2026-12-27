@@ -14,7 +14,8 @@ async function unsubscribe(token: string) {
   redirect(`/newsletter/unsubscribe/${token}`);
 }
 
-export default async function Unsubscribe({ params }: { params: { token: string } }) {
+export default async function Unsubscribe({ params: paramsPromise }: { params: Promise<{ token: string }> }) {
+  const params = await paramsPromise;
   if (!/^[0-9a-f-]{36}$/.test(params.token)) notFound();
   const subscriber = await prisma.newsletterSubscriber.findUnique({
     where: { unsubscribeToken: params.token }, select: { unsubscribedAt: true },

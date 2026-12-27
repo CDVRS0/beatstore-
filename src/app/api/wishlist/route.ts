@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -9,7 +10,7 @@ async function requireCustomer() {
   return (session.user as any).id as string;
 }
 
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   const customerId = await requireCustomer();
   if (!customerId) return NextResponse.json({ wishlisted: false });
 
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
   return NextResponse.json({ wishlisted: !!item });
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const customerId = await requireCustomer();
   if (!customerId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(req: Request) {
+async function handleDELETE(req: Request) {
   const customerId = await requireCustomer();
   if (!customerId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -46,3 +47,9 @@ export async function DELETE(req: Request) {
     .catch(() => {});
   return NextResponse.json({ ok: true });
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/wishlist" });
+
+export const POST = secureRoute(handlePOST, { scope: "/api/wishlist" });
+
+export const DELETE = secureRoute(handleDELETE, { scope: "/api/wishlist" });

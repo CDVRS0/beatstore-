@@ -50,7 +50,8 @@ async function updateStatus(form: FormData) {
   redirect(enquiriesUrl(filter.data, returnPage, result.count ? "saved" : "stale"));
 }
 
-export default async function EnquiriesPage({ searchParams }: { searchParams: { status?: string; page?: string; result?: string } }) {
+export default async function EnquiriesPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ status?: string; page?: string; result?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const filter = statusSchema.safeParse(searchParams.status).data;
   const where = { subject: { in: serviceSubjects }, status: filter };
   const total = await prisma.contactMessage.count({ where });

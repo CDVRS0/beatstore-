@@ -1,3 +1,4 @@
+import { secureRoute } from "@/lib/http-security";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -5,7 +6,7 @@ import { readCampaignPresentation, renderCampaignEmail } from "@/lib/campaign-em
 import { getSiteUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const session = await getServerSession(authOptions);
   if ((session?.user as { role?: string })?.role !== "admin") return new Response(null, { status: 401 });
   const slug = new URL(request.url).searchParams.get("campaign");
@@ -25,3 +26,5 @@ export async function GET(request: Request) {
     "X-Content-Type-Options":"nosniff",
   }});
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/admin/campaign-preview" });

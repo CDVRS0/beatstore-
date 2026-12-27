@@ -1,8 +1,10 @@
+import { secureRoute } from "@/lib/http-security";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getDownloadUrl } from "@/lib/r2";
 
-export async function GET(req: Request, { params }: { params: { token: string } }) {
+async function handleGET(req: Request, { params: paramsPromise }: { params: Promise<{ token: string }> }) {
+  const params = await paramsPromise;
   const item = await prisma.orderItem.findUnique({ where: { downloadToken: params.token }, include: { order: true, beat: { include: { files: true } }, license: true } });
   if (!item || item.order.status !== "PAID") return new NextResponse("Download unavailable", { status: 404 });
   if (item.downloadExpiresAt < new Date()) return new NextResponse("Link expired. Email itscdvrs@gmail.com for a re-send.", { status: 410 });
@@ -14,3 +16,5 @@ export async function GET(req: Request, { params }: { params: { token: string } 
   await prisma.orderItem.update({ where: { id: item.id }, data: { downloadStartedAt: item.downloadStartedAt || new Date(), downloadCount: { increment: 1 } } });
   return NextResponse.redirect(url, { headers: { "Cache-Control": "private, no-store" } });
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/downloads/[token]/file" });

@@ -1,9 +1,11 @@
+import { secureRoute } from "@/lib/http-security";
 import { prisma } from "@/lib/prisma";
 import { getTaggedDemoUrl } from "@/lib/r2";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+async function handleGET(_request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const beat = await prisma.beat.findFirst({
     where: { id: params.id, status: "PUBLISHED" },
     select: { previewKey: true },
@@ -13,3 +15,5 @@ export async function GET(_request: Request, { params }: { params: { id: string 
   }
   return Response.redirect(await getTaggedDemoUrl(beat.previewKey), 302);
 }
+
+export const GET = secureRoute(handleGET, { scope: "/api/demos/[id]" });

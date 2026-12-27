@@ -17,7 +17,8 @@ export const metadata: Metadata = {
 
 const PAGE_SIZE = 24;
 
-export default async function ShopPage({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function ShopPage({ searchParams: searchParamsPromise }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await searchParamsPromise;
   const { genre, mood, key, bpmMin, bpmMax, sort, page } = searchParams;
   const q = typeof searchParams.q === "string" ? searchParams.q.trim().slice(0, 120) : "";
   const published = await prisma.beat.findMany({
