@@ -14,6 +14,7 @@ export default function CartPage() {
   const { data: session } = useSession();
   const [email, setEmail] = useState(session?.user?.email || "");
   const [name, setName] = useState("");
+  const [songTitles, setSongTitles] = useState<Record<string, string>>({});
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [immediateAccess, setImmediateAccess] = useState(false);
   const [adult, setAdult] = useState(false);
@@ -39,7 +40,7 @@ export default function CartPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email, customerName: name.trim(), termsVersion: TERMS_VERSION, termsAccepted, immediateAccess, adult,
-          items: items.map((i) => ({ beatId: i.beatId, licenseId: i.licenseId, expectedPrice: i.price })),
+          items: items.map((i) => ({ beatId: i.beatId, licenseId: i.licenseId, expectedPrice: i.price, newSongTitle: songTitles[i.licenseId]?.trim() })),
         }),
       });
       const data = await res.json();
@@ -78,6 +79,9 @@ export default function CartPage() {
                 {item.beatTitle}
               </Link>
               <div className="text-xs text-lo">{item.licenseName}</div>
+              <label className="mt-3 block text-xs text-lo" htmlFor={`song-title-${item.licenseId}`}>New song title (optional, for your split sheet)</label>
+              <input id={`song-title-${item.licenseId}`} value={songTitles[item.licenseId] || ""} onChange={(e) => setSongTitles((current) => ({ ...current, [item.licenseId]: e.target.value }))} maxLength={200} className="mt-1 w-full rounded-xs border border-line bg-panel px-3 py-2 text-sm text-hi" />
+              <p className="mt-1 text-xs text-lo">You can complete this later if your song does not have a title yet.</p>
             </div>
             <div className="text-sm font-bold text-hi">{formatPrice(item.price)}</div>
             <button
@@ -99,8 +103,9 @@ export default function CartPage() {
       <div className="mt-6">
         <label className="mb-1 block text-xs text-lo" htmlFor="buyer-name">Legal name (for your licence)</label>
         <input id="buyer-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={150} className="mb-4 w-full rounded-xs border border-line bg-panel px-4 py-3 text-sm text-hi" />
-        <label className="mb-1 block text-xs text-lo">Email (for receipt & downloads)</label>
+        <label className="mb-1 block text-xs text-lo" htmlFor="buyer-email">Email (for receipt & downloads)</label>
         <input
+          id="buyer-email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}

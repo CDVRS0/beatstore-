@@ -17,7 +17,7 @@ const schema = z.object({
   termsAccepted: z.literal(true),
   immediateAccess: z.literal(true),
   adult: z.literal(true),
-  items: z.array(z.object({ beatId: z.string(), licenseId: z.string(), expectedPrice: z.number().nonnegative() })).min(1),
+  items: z.array(z.object({ beatId: z.string(), licenseId: z.string(), expectedPrice: z.number().nonnegative(), newSongTitle: z.string().trim().max(200).refine((value) => !/[\r\n\x00-\x1f]/.test(value), "Use a single-line title").optional() })).min(1),
 });
 
 export async function POST(req: Request) {
@@ -84,6 +84,7 @@ export async function POST(req: Request) {
           beatId: l.beatId,
           licenseId: l.id,
           beatTitle: l.beat.title,
+          newSongTitle: items.find((item) => item.licenseId === l.id)?.newSongTitle || null,
           licenseName: l.name,
           price: l.price,
           downloadExpiresAt,

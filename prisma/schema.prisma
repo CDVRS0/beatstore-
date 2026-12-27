@@ -184,6 +184,7 @@ model OrderItem {
   license           License  @relation(fields: [licenseId], references: [id])
 
   beatTitle         String // snapshot at time of sale
+  newSongTitle      String? // optional buyer-supplied title for the publishing split sheet
   licenseName       String // snapshot at time of sale
   price             Decimal  @db.Decimal(10, 2)
 

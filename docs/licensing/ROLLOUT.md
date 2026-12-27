@@ -14,9 +14,10 @@ Existing orders that never had a historical snapshot can only be archived from t
 
 ## Customer behaviour
 
-- `/licensing` contains the full Standard terms and every tier, plus source PDF downloads. The web Standard terms resolves the supplied privacy placeholder to `/privacy`. Order PDFs supply the privacy URL and order details on their confirmation page.
+- `/licensing` contains the full Standard terms and every tier, plus source PDF downloads. The web Standard terms resolves the supplied privacy placeholder to `/privacy`. Order PDFs fill the order number, buyer name, beat title and effective date directly into the agreement body as well as the confirmation page. The original agreement snapshot is retained unchanged.
 - Every beat page links all agreements and explains credit, publishing, recording income, live shows, perpetual duration and upgrades. Exclusive enquiries name the beat on the contact form. Exclusive signing and payment remain a manual process; payment webhooks do not start exclusivity.
 - Checkout requires legal name and separate unticked confirmations for Standard terms plus selected licences, immediate download consent and age 18+. The server checks each assertion, the terms version, item/beat pairing, current price, publication status and exclusivity. It stores exact agreement and file-format snapshots.
+- Checkout also offers an optional new song title for each beat. It is saved on the order item and filled into the emailed and downloadable split sheet, alongside the buyer, beat, tier, purchase date and terms version. The nullable `OrderItem.newSongTitle` column must be applied before deploying this build; existing orders remain valid with no title.
 - Paid receipts contain personalised licence PDFs and split sheets. Signed split sheets are returned by email; signing, co-writer details, society numbers and registrations remain manual.
 - The file download route checks payment, consent and snapshotted entitlements. Starting a file download records the first access time. Original file links expire after seven days. Licence documents remain retrievable using the buyer's private order token.
 - Google Analytics loads only after opt-in. Essential login/cart functions are unaffected. The supplied summary stays in `/admin/licensing-checklist`, rather than exposing internal pricing rationale on the storefront.

@@ -8,7 +8,21 @@ export type LicenceRecord = {
   orderNumber: string; customerName: string; beatTitle: string; licenseName: string;
   purchaseDate: Date; termsVersion: string; agreement: string; consentText: string | null;
   consentAt: Date | null;
+  newSongTitle?: string | null;
 };
+
+export function personaliseAgreement(record: LicenceRecord) {
+  const values: Record<string, string> = {
+    "[number]": record.orderNumber,
+    "[legal name]": record.customerName,
+    "[Legal name]": record.customerName,
+    "[title]": record.beatTitle,
+    "[purchase date]": record.purchaseDate.toISOString(),
+    "[privacy notice link]": "https://beats.cdvrswrld.com/privacy",
+  };
+  // One pass keeps buyer-supplied dollar signs and bracketed text literal.
+  return record.agreement.replace(/\[(?:number|legal name|Legal name|title|purchase date|privacy notice link)\]/g, (token) => values[token]);
+}
 
 
 async function textPdf(title: string, body: string, date: Date) {
@@ -36,11 +50,11 @@ async function textPdf(title: string, body: string, date: Date) {
 }
 
 export function createLicencePdf(record: LicenceRecord) {
-  const details = `Order: ${record.orderNumber}\nArtist (legal name): ${record.customerName}\nBeat: ${record.beatTitle}\nLicence: ${record.licenseName}\nPurchase / effective date: ${record.purchaseDate.toISOString()}\nTerms version: ${record.termsVersion}\nProducer: ${PRODUCER}\nContact: ${CONTACT_EMAIL}\nAddress for service: ${SERVICE_ADDRESS}\nStore privacy notice: https://beats.cdvrswrld.com/privacy\n\n${record.consentAt ? `Immediate access consent recorded: ${record.consentAt.toISOString()}\n${record.consentText}\nThe 14-day cancellation right ends when downloading starts.` : "Historical order: no new checkout consent is asserted by this document."}\n\nThe order details above complete the order, Artist, Beat and date placeholders in the agreement below. The store privacy notice URL above completes the privacy notice link.\n\n${record.agreement}`;
+  const details = `Order: ${record.orderNumber}\nArtist (legal name): ${record.customerName}\nBeat: ${record.beatTitle}\nLicence: ${record.licenseName}\nPurchase / effective date: ${record.purchaseDate.toISOString()}\nTerms version: ${record.termsVersion}\nProducer: ${PRODUCER}\nContact: ${CONTACT_EMAIL}\nAddress for service: ${SERVICE_ADDRESS}\nStore privacy notice: https://beats.cdvrswrld.com/privacy\n\n${record.consentAt ? `Immediate access consent recorded: ${record.consentAt.toISOString()}\n${record.consentText}\nThe 14-day cancellation right ends when downloading starts.` : "Historical order: no new checkout consent is asserted by this document."}\n\n${personaliseAgreement(record)}`;
   return textPdf("CDVLABS Licence Confirmation", details, record.purchaseDate);
 }
 
 export function createSplitSheetPdf(record: LicenceRecord) {
   const producerShare = record.licenseName === "Exclusive Rights" ? 50 : 25;
-  return textPdf("CDVLABS Publishing Split Sheet", `Order: ${record.orderNumber}\nBeat: ${record.beatTitle}\nArtist: ${record.customerName}\nLicence: ${record.licenseName}\n\nNew Song title: __________________________________________\nRelease / ISRC: __________________________________________\n\nProducer: Cameron Dankwa (CDVRS), trading as CDVLABS\nWriter share: ${producerShare}% | Publisher share: ${producerShare}%\nProducer PRS / IPI / publisher details: __________________________\n\nArtist and any other writers combined\nWriter share: ${100 - producerShare}% | Publisher share: ${100 - producerShare}%\nOther writers' shares come from this allocation. The Producer divides its allocation with any co-producer.\n\nList every writer, legal name, role, society / IPI and agreed allocation:\n________________________________________________________\n________________________________________________________\n________________________________________________________\n________________________________________________________\n\nThese percentages apply separately to the writer and publisher shares of the New Song's composition. Recording income belongs to the Artist; 0% is payable to the Producer. Register only the agreed shares and list CDVRS as a writer.\n\nConfirm these shares with all affected writers and return a signed copy before release to ${CONTACT_EMAIL}. This sheet records the licence split and does not change it. Any different share requires a written agreement by all affected rights holders.\n\nProducer signature: ____________________ Date: ______________\nArtist signature: _______________________ Date: ______________\nOther writer signatures (attach additional sheets as needed):\n________________________________________________________\n________________________________________________________`, record.purchaseDate);
+  return textPdf("CDVLABS Publishing Split Sheet", `Order: ${record.orderNumber}\nBeat: ${record.beatTitle}\nArtist: ${record.customerName}\nLicence: ${record.licenseName}\nPurchase / effective date: ${record.purchaseDate.toISOString()}\nTerms version: ${record.termsVersion}\n\nNew Song title: ${record.newSongTitle?.trim() || "__________________________________________"}\nRelease / ISRC: __________________________________________\n\nProducer: Cameron Dankwa (CDVRS), trading as CDVLABS\nWriter share: ${producerShare}% | Publisher share: ${producerShare}%\nProducer PRS / IPI / publisher details: __________________________\n\nArtist and any other writers combined\nWriter share: ${100 - producerShare}% | Publisher share: ${100 - producerShare}%\nOther writers' shares come from this allocation. The Producer divides its allocation with any co-producer.\n\nList every writer, legal name, role, society / IPI and agreed allocation:\n________________________________________________________\n________________________________________________________\n________________________________________________________\n________________________________________________________\n\nThese percentages apply separately to the writer and publisher shares of the New Song's composition. Recording income belongs to the Artist; 0% is payable to the Producer. Register only the agreed shares and list CDVRS as a writer.\n\nConfirm these shares with all affected writers and return a signed copy before release to ${CONTACT_EMAIL}. This sheet records the licence split and does not change it. Any different share requires a written agreement by all affected rights holders.\n\nProducer signature: ____________________ Date: ______________\nArtist signature: _______________________ Date: ______________\nOther writer signatures (attach additional sheets as needed):\n________________________________________________________\n________________________________________________________`, record.purchaseDate);
 }

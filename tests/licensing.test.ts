@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { fullAgreement, LICENSE_TIERS, IMMEDIATE_ACCESS_CONSENT } from "../src/lib/licensing";
-import { createLicencePdf, createSplitSheetPdf } from "../src/lib/licence-pdf";
+import { createLicencePdf, createSplitSheetPdf, personaliseAgreement } from "../src/lib/licence-pdf";
 import { PDFDocument } from "pdf-lib";
 
 function mock(module: string, exports: unknown) {
@@ -35,7 +35,7 @@ const checkout = require("../src/app/api/checkout/route").POST;
 const webhook = require("../src/app/api/webhooks/stripe/route").POST;
 const tier = LICENSE_TIERS[0];
 const validLicense = { ...tier, id: "license1", beatId: "beat1", price: tier.defaultPrice, agreementText: fullAgreement(tier.name), beat: { id: "beat1", title: "Test beat", status: "PUBLISHED", exclusiveSold: false } };
-const payload = { email: "buyer@example.com", customerName: "Test Artist", termsVersion: "1.0", termsAccepted: true, immediateAccess: true, adult: true, items: [{ beatId: "beat1", licenseId: "license1", expectedPrice: 29.99 }] };
+const payload = { email: "buyer@example.com", customerName: "Test Artist", termsVersion: "1.0", termsAccepted: true, immediateAccess: true, adult: true, items: [{ beatId: "beat1", licenseId: "license1", expectedPrice: 29.99, newSongTitle: "  Behave  " }] };
 function request(data: any) { return new Request("https://store.example/api/checkout", { method: "POST", body: JSON.stringify(data) }); }
 async function main() {
   licenses = [validLicense];
@@ -44,6 +44,9 @@ async function main() {
     assert.equal(created, null);
   }
   assert.equal((await checkout(request({ ...payload, termsVersion: "0.9" }))).status, 400);
+  for (const newSongTitle of ["x".repeat(201), "Title\nAnother line"]) {
+    assert.equal((await checkout(request({ ...payload, items: [{ ...payload.items[0], newSongTitle }] }))).status, 400);
+  }
   assert.equal((await checkout(request({ ...payload, items: [{ ...payload.items[0], beatId: "other" }] }))).status, 400);
   licenses = [{ ...validLicense, isExclusive: true }];
   assert.equal((await checkout(request(payload))).status, 400);
@@ -61,6 +64,7 @@ async function main() {
   assert.equal(created.consentText, IMMEDIATE_ACCESS_CONSENT);
   assert.ok(created.immediateAccessAt instanceof Date);
   assert.equal(created.items.create[0].agreementSnapshot, fullAgreement("MP3 Lease"));
+  assert.equal(created.items.create[0].newSongTitle, "Behave");
   assert.deepEqual(created.items.create[0].fileFormatsSnapshot, ["MP3"]);
   const snapshot = created.items.create[0].agreementSnapshot;
   licenses[0].agreementText = "Changed after checkout";
@@ -97,7 +101,15 @@ async function main() {
   assert.equal((await fileRequest("mp3")).status, 404);
 
   const record = { orderNumber: "TEST-0001", customerName: "Test Artist – Zoë", beatTitle: "Test Beat", licenseName: "MP3 Lease", purchaseDate: new Date("2026-12-26T12:00:00Z"), termsVersion: "1.0", agreement: fullAgreement("MP3 Lease"), consentText: IMMEDIATE_ACCESS_CONSENT, consentAt: new Date("2026-12-26T11:59:00Z") };
-  const licence = await createLicencePdf(record); const split = await createSplitSheetPdf(record);
+  for (const tier of LICENSE_TIERS) {
+    const original = fullAgreement(tier.name);
+    const personalised = personaliseAgreement({ ...record, licenseName: tier.name, agreement: original });
+    assert.ok(personalised.includes(`Order ${record.orderNumber} · Artist: ${record.customerName} · Beat: ${record.beatTitle} · Date: ${record.purchaseDate.toISOString()}`));
+    assert.ok(!/\[(?:number|legal name|Legal name|title|purchase date|privacy notice link)\]/.test(personalised));
+    assert.equal(fullAgreement(tier.name), original, "Personalising a PDF must not change the stored standard terms");
+  }
+  assert.equal(personaliseAgreement({ ...record, customerName: "$& [title]", agreement: "[legal name] | [title]" }), "$& [title] | Test Beat");
+  const licence = await createLicencePdf(record); const split = await createSplitSheetPdf({ ...record, newSongTitle: "Behave" });
   assert.deepEqual(await createLicencePdf(record), licence, "Retry attachments must be deterministic for email idempotency");
   assert.ok((await PDFDocument.load(licence)).getPageCount() >= 5);
   assert.ok((await PDFDocument.load(split)).getPageCount() >= 1);

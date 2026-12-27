@@ -36,6 +36,7 @@ export async function POST(req: Request) {
       const record = {
         orderNumber: order.orderNumber, customerName: order.customerName || "Buyer named on original order",
         beatTitle: item.beatTitle, licenseName: item.licenseName, purchaseDate: paidAt,
+        newSongTitle: item.newSongTitle,
         termsVersion: order.termsVersion || "Historical terms", agreement: item.agreementSnapshot,
         consentText: order.consentText, consentAt: order.immediateAccessAt,
       };
