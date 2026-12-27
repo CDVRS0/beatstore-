@@ -4,7 +4,7 @@ const { PrismaClient } = require('@prisma/client');
 const Stripe = require('stripe');
 const { S3Client, HeadObjectCommand } = require('@aws-sdk/client-s3');
 assert.equal(process.env.VERCEL_ENV,'production','Production environment required');
-assert.ok(['project-europe/store-growth','codex/licensing-v1-agreements'].includes(process.env.VERCEL_GIT_COMMIT_REF),'Unexpected release branch');
+assert.ok(['project-europe/store-growth','codex/licensing-v1-agreements','codex/all-tier-video-permissions'].includes(process.env.VERCEL_GIT_COMMIT_REF),'Unexpected release branch');
 assert.match(new URL(process.env.DATABASE_URL).hostname,/^ep-sparkling-grass-aikb1x5e(?:-pooler)?\.[a-z0-9.-]+\.neon\.tech$/,'Unexpected production database');
 const prisma = new PrismaClient();
 async function main() {
