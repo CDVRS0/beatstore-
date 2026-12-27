@@ -1,0 +1,29 @@
+# Download transfer evidence
+
+The Vercel application retains paid-order, expiry, consent and file-entitlement checks. With `DOWNLOAD_EVIDENCE_ENABLED=true`, it appends an order/file/consent snapshot to `download_evidence.tickets`, then redirects to a 15-minute HMAC-authenticated Cloudflare Worker capability. The private bucket is not exposed publicly. Metadata-only HEAD requests are not recorded as downloads.
+
+The gateway reads only the named private object, supports one byte range per request, conditionally reads the ETag observed in its metadata check, and records a start before returning any content. A native backpressured `FixedLengthStream` pipes the body without buffering large archives or passing their bytes through Vercel. Successful stream closure records the covered byte count. Failed/interrupted streams retain an unknown partial-byte count. Finish-write failures leave a start with no finish; no completion is inferred. Overlapping ranges are deliberately not summed into a claim that an entire file was downloaded.
+
+Evidence reflects the gateway's stream lifecycle, not TCP acknowledgement, saving, playback, or the identity of a person using a bearer link. A final small edge/network buffer may remain after stream closure. The records support investigation but are not conclusive proof against a customer or a replacement for consumer rights.
+
+## Storage and access
+
+Apply `prisma/changes/017-download-evidence.sql` on an isolated branch first. It creates a separate schema, not new customer/order columns. Both evidence tables reject UPDATE/DELETE through triggers. A dedicated gateway login receives only schema USAGE and EXECUTE on the validated `record_transfer` function; it cannot read customer tables or modify tickets. Event inserts are idempotent per request/phase, and finish events must match a recorded start. The owner can administer schema/triggers, so this is not independently notarized or owner-proof storage.
+
+Evidence is separate from the rolling security-event buffer and is retained as licence/order evidence under the privacy notice. Plan a controlled retention review with the order's six-year record lifecycle. A database owner must deliberately authorize any later retention purge. Monitor the existing free database's storage/compute quotas. Raw buyer IPs, user agents, email addresses, payment bodies and download tokens are not added to evidence. Exports omit object keys and signed gateway capabilities. Receipts record provider acceptance, not independently verified inbox delivery.
+
+The authenticated admin `/admin/download-evidence` page shows the latest issued links and their transfer events. Search by order number and export JSON from `/api/admin/download-evidence?order=...`. Existing order `downloadCount` remains a link-request counter and is labelled accordingly. Historical transfers are not reconstructed.
+
+## Configuration and rollout
+
+Vercel Sensitive production variables: `DOWNLOAD_GATEWAY_SECRET` (32 random bytes, base64url), `DOWNLOAD_GATEWAY_URL` (HTTPS gateway origin), and `DOWNLOAD_EVIDENCE_ENABLED=true`. Cloudflare Worker secrets: the matching `DOWNLOAD_GATEWAY_SECRET`, and `EVIDENCE_DATABASE_URL` for the restricted evidence-writer role. The only R2 binding is `PAID_FILES` pointing to `cdvlabs-private-deliverables`. No browser or Vercel function receives the writer's database credential.
+
+Worker source/config/tests: `workers/download-gateway`. Its default request URL logs are disabled to avoid retaining bearer capabilities in logs. It uses the Workers Free tier and remains subject to its daily request/CPU limits; no paid plan is selected. A missing start write fails closed with 503 before delivery. Existing direct private delivery remains available only while the new feature flag is disabled; incomplete enabled configuration never silently falls back to unrecorded delivery.
+
+Deploy and verify the gateway plus isolated transfer tests before enabling the flag and releasing Vercel. Check a generated test object, full/range/interrupted delivery and persisted records, then remove that test object. Confirm anonymous evidence export is rejected. Keep production customer orders and payment state unchanged during tests. If disabling the feature in an incident, use the prior deployment or disable the flag with an explicit operational decision, and document the logging gap.
+
+Verified: seven gateway tests, ticket-signature interoperability and disabled/fail-closed rollout tests, the existing licensing/payment regression suite, a production Next.js build against the isolated branch, real application ticket issuance with durable restricted-role full/range/interrupted events, anonymous admin rejection, authenticated admin viewing/export, append-only and idempotency database checks, and a native Cloudflare runtime test streaming a generated 16 MiB object plus a range with durable finish events. Live gateway checks use a generated 64 MiB private fixture, full/range/cancelled requests and persisted evidence; fixtures are removed afterward. Validation tickets are clearly labelled and do not represent customer orders or purchases. A real paid transaction was not made.
+
+Gateway origin: https://cdvlabs-download-gateway.cdvlabs-download-gateway.workers.dev. Deployment uses the existing CDVRS Cloudflare account; the owner approved official Wrangler access. The final authorization is limited to account/user read, Workers Scripts management and background refresh. No billing or unrelated product permissions were requested. The app remains hosted on Vercel.
+
+Cloudflare references: https://developers.cloudflare.com/workers/runtime-apis/streams/ and https://developers.cloudflare.com/r2/buckets/data-access-logs/. Standard R2 log byte fields describe Content-Length, not exact transferred bytes; they are not substituted for stream evidence.

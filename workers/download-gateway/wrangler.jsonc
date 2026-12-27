@@ -1,0 +1,9 @@
+{
+  "name": "cdvlabs-download-gateway",
+  "account_id": "98e34ad593caac962af18c6aae781e64",
+  "main": "gateway.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "r2_buckets": [{ "binding": "PAID_FILES", "bucket_name": "cdvlabs-private-deliverables" }],
+  "observability": { "enabled": false }
+}

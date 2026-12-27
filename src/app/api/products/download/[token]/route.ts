@@ -2,6 +2,7 @@ import { secureRoute } from "@/lib/http-security";
 import { digitalProductKey } from "@/lib/digital-products";
 import { prisma } from "@/lib/prisma";
 import { getDownloadUrl } from "@/lib/r2";
+import { evidenceDownloadUrl } from "@/lib/download-evidence";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,9 @@ async function handleGET(_request: Request, { params: paramsPromise }: { params:
     return new Response(null, { status: 404 });
   }
   const fileName = order.fileKey.slice(order.fileKey.lastIndexOf("/") + 1);
-  const url = await getDownloadUrl(order.fileKey, fileName, 60);
+  const audited = await evidenceDownloadUrl({ key: order.fileKey, fileName, fileId: order.productSlug,
+    orderId: order.id, orderNumber: order.id, context: { kind: "digital-product", title: order.title, paidStatusAtIssue: order.status } });
+  const url = audited || await getDownloadUrl(order.fileKey, fileName, 60);
   return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });
 }
 

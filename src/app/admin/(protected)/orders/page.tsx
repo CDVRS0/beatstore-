@@ -48,7 +48,7 @@ export default async function AdminOrdersPage({ searchParams: searchParamsPromis
               <th className="p-3">Items</th>
               <th className="p-3">Status</th>
               <th className="p-3">Total</th>
-              <th className="p-3">Downloads</th>
+              <th className="p-3">Download link requests</th>
               <th className="p-3">Date</th>
               <th className="p-3">Receipt</th>
             </tr>
@@ -73,7 +73,7 @@ export default async function AdminOrdersPage({ searchParams: searchParamsPromis
                   </span>
                 </td>
                 <td className="p-3 text-hi">{formatPrice(Number(order.total))}</td>
-                <td className="p-3 text-lo">{order.items.reduce((s, i) => s + i.downloadCount, 0)}</td>
+                <td className="p-3 text-lo">{order.items.reduce((s, i) => s + i.downloadCount, 0)}<br /><a className="text-xs text-blue" href={`/admin/download-evidence?order=${encodeURIComponent(order.orderNumber)}`}>Transfer evidence</a></td>
                 <td className="p-3 text-lo">{order.createdAt.toLocaleDateString()}</td>
                 <td className="p-3">
                   {order.status === "PAID" && <form action={resendReceipt} className="space-y-1">
