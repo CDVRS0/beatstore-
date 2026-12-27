@@ -7,7 +7,7 @@ async function main() {
   await prisma.$transaction(async (tx) => {
     const historicalItems = await tx.orderItem.findMany({ where: { agreementSnapshot: null }, include: { license: true } });
     for (const item of historicalItems) {
-      await tx.orderItem.update({ where: { id: item.id }, data: { agreementSnapshot: item.license.agreementText, fileFormatsSnapshot: item.license.fileFormats } });
+      await tx.orderItem.update({ where: { id: item.id }, data: { agreementSnapshot: item.agreementText || item.license.agreementText, fileFormatsSnapshot: item.license.fileFormats } });
     }
     for (const tier of LICENSE_TIERS) {
       const data = licenseTemplateData(tier);

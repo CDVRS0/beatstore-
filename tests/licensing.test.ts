@@ -8,6 +8,7 @@ function mock(module: string, exports: unknown) {
   const id = require.resolve(module);
   require.cache[id] = { id, filename: id, loaded: true, exports } as NodeModule;
 }
+process.env.STRIPE_WEBHOOK_SECRET = "unit-test-only";
 let licenses: any[] = [];
 let created: any = null;
 let order: any = null;
@@ -21,14 +22,18 @@ const db: any = {
     create: async ({ data }: any) => { created = data; return { id: "order1", ...data }; },
     findUnique: async () => order,
     update: async ({ data }: any) => { order = { ...order, ...data }; return order; },
-    updateMany: async () => ({}),
+    updateMany: async ({where, data}: any) => { if (where.status && order.status !== where.status) return {count:0}; order={...order,...data}; return {count:1}; },
   },
 };
+db.$transaction = async (fn: any) => fn(db);
+db.$queryRaw = async () => licenses.map(l => ({id:l.beatId, status:l.beat.status, exclusiveSold:l.beat.exclusiveSold}));
+db.orderItem.findFirst = async () => null;
+mock("../src/lib/request-limit", {limitRequest: async () => null});
 mock("../src/lib/prisma", { prisma: db });
 mock("../src/lib/auth", { authOptions: {} });
 mock("next-auth", { getServerSession: async () => null });
 mock("../src/lib/stripe", { stripe: { checkout: { sessions: { create: async () => ({ id: "cs1", url: "https://checkout.stripe.com/test" }) } }, webhooks: { constructEvent: () => event } } });
-mock("../src/lib/email", { sendOrderConfirmationEmail: async (params: any) => { email = params; return { error: emailError ? new Error("test delivery failure") : null }; } });
+mock("../src/lib/email", { receiptSendingConfigured: () => true, sendOrderConfirmationEmail: async (params: any) => { email = params; return { data: emailError ? null : {id:"email1"}, error: emailError ? new Error("test delivery failure") : null }; } });
 mock("../src/lib/r2", { publicUrl: (key: string) => `https://files.example/${key}`, getDownloadUrl: async () => "https://files.example/signed" });
 const fileDownload = require("../src/app/api/downloads/[token]/file/route").GET;
 const checkout = require("../src/app/api/checkout/route").POST;
@@ -36,7 +41,7 @@ const webhook = require("../src/app/api/webhooks/stripe/route").POST;
 const tier = LICENSE_TIERS[0];
 const validLicense = { ...tier, id: "license1", beatId: "beat1", price: tier.defaultPrice, agreementText: fullAgreement(tier.name), beat: { id: "beat1", title: "Test beat", status: "PUBLISHED", exclusiveSold: false } };
 const payload = { email: "buyer@example.com", customerName: "Test Artist", customerAddress: "1 Test Street, London, E15 2TP", termsVersion: "1.0", termsAccepted: true, immediateAccess: true, adult: true, items: [{ beatId: "beat1", licenseId: "license1", expectedPrice: 29.99, newSongTitle: "  Behave  " }] };
-function request(data: any) { return new Request("https://store.example/api/checkout", { method: "POST", body: JSON.stringify(data) }); }
+function request(data: any) { return new Request("https://store.example/api/checkout", { method: "POST", body: JSON.stringify(data), headers:{"stripe-signature":"unit-test"} }); }
 async function main() {
   licenses = [validLicense];
   for (const field of ["termsAccepted", "immediateAccess", "adult"]) {
@@ -70,8 +75,8 @@ async function main() {
   licenses[0].agreementText = "Changed after checkout";
   assert.equal(snapshot, fullAgreement("MP3 Lease"));
 
-  order = { id: "order1", ...created, stripeSessionId: "cs1", items: [{ ...created.items.create[0], downloadToken: "token" }], confirmationSentAt: null, paidAt: null };
-  event = { type: "checkout.session.completed", created: 1800000000, data: { object: { id: "cs1", payment_status: "unpaid", metadata: { orderId: "order1" } } } };
+  order = { id: "order1", currency:"gbp", ...created, stripeSessionId: "cs1", items: [{ ...created.items.create[0], downloadToken: "token", license: validLicense }], confirmationSentAt: null, paidAt: null };
+  event = { type: "checkout.session.completed", created: 1800000000, data: { object: { id: "cs1", payment_status: "unpaid", payment_intent:"pi_test", currency:"gbp", amount_total:2999, amount_subtotal:2999, total_details:{amount_discount:0}, metadata: { orderId: "order1" } } } };
   assert.equal((await webhook(request({}))).status, 200); assert.equal(email, null); assert.equal(order.status, "PENDING");
   event.data.object.payment_status = "paid";
   assert.equal((await webhook(request({}))).status, 200);
@@ -82,7 +87,7 @@ async function main() {
   const sent = delivered; email = null;
   await webhook(request({})); assert.equal(email, null);
   order.confirmationSentAt = null; emailError = true;
-  assert.equal((await webhook(request({}))).status, 500); assert.equal(order.confirmationSentAt, null);
+  assert.equal((await webhook(request({}))).status, 503); assert.equal(order.confirmationSentAt, null);
   emailError = false;
 
   let downloadItem: any = { id: "item1", order: { status: "PAID", termsVersion: "1.0", immediateAccessAt: new Date() }, downloadExpiresAt: new Date(Date.now() + 60000), fileFormatsSnapshot: ["MP3"], license: { fileFormats: ["MP3", "WAV"] }, beat: { files: [{ id: "mp3", kind: "MP3", storageKey: "a", fileName: "a.mp3" }, { id: "wav", kind: "WAV", storageKey: "b", fileName: "b.wav" }] } };

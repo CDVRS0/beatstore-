@@ -1,4 +1,5 @@
 node_modules
+tsconfig.tsbuildinfo
 .next
 out
 .env
@@ -8,3 +9,4 @@ out
 /prisma/*.db
 
 *.tsbuildinfo
+/.review-fixtures/

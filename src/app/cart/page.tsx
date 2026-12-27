@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useCartStore } from "@/context/CartContext";
+import CheckoutReminder from "@/components/CheckoutReminder";
+import { readCheckoutAttempt, saveCheckoutAttempt } from "@/lib/checkout-reminder";
+import { analyticsPreference, trackJourney } from "@/lib/journey";
 import { formatPrice } from "@/lib/utils";
 import { IMMEDIATE_ACCESS_CONSENT, TERMS_VERSION } from "@/lib/licensing";
 import toast from "react-hot-toast";
@@ -20,6 +23,41 @@ export default function CartPage() {
   const [immediateAccess, setImmediateAccess] = useState(false);
   const [adult, setAdult] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [canEmailReminder, setCanEmailReminder] = useState(false);
+  const [emailReminder, setEmailReminder] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/checkout/options").then((response) => response.json())
+      .then((options) => { if (active) setCanEmailReminder(options.reminder === true); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  const [reminder, setReminder] = useState(false);
+  const promptShown = useRef(false);
+  const cart = JSON.stringify(items.map(({ beatId, licenseId }) => [beatId, licenseId]).sort());
+
+  useEffect(() => {
+    if (!items.length) return;
+    function checkReturn() {
+      const url = new URL(window.location.href);
+      const cancelled = url.searchParams.get("checkout") === "cancelled";
+      const attempt = readCheckoutAttempt();
+      if (cancelled) {
+        url.searchParams.delete("checkout");
+        history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+      }
+      if (attempt?.cart === cart) {
+        setLoading(false);
+        setEmail((current) => current || attempt.email);
+      }
+      if (promptShown.current || attempt?.shown || (!cancelled && attempt?.cart !== cart)) return;
+      promptShown.current = true;
+      if (attempt) saveCheckoutAttempt({ ...attempt, shown: true });
+      setReminder(true);
+    }
+    checkReturn();
+    window.addEventListener("pageshow", checkReturn);
+    return () => window.removeEventListener("pageshow", checkReturn);
+  }, [cart, items.length]);
 
   async function handleCheckout() {
     if (!address.trim() || !name.trim() || !termsAccepted || !immediateAccess || !adult) {
@@ -34,18 +72,32 @@ export default function CartPage() {
       toast.error("One or more items are missing an accepted license agreement");
       return;
     }
+    const saved = readCheckoutAttempt();
+    if (saved && saved.cart === cart && saved.email === email.trim().toLowerCase() && saved.expiresAt > Date.now()) {
+      setLoading(true);
+      window.location.assign(saved.url);
+      return;
+    }
+    if (name.trim().length < 2 || name.trim().length > 200) {
+      toast.error("Enter your full legal name for the license contract");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email, customerName: name.trim(), customerAddress: address.trim(), termsVersion: TERMS_VERSION, termsAccepted, immediateAccess, adult,
+          reminder: canEmailReminder && emailReminder, visitor: analyticsPreference() === "off" ? undefined : analyticsPreference() ?? undefined, email, customerName: name.trim(), customerAddress: address.trim(), termsVersion: TERMS_VERSION, termsAccepted, immediateAccess, adult,
           items: items.map((i) => ({ beatId: i.beatId, licenseId: i.licenseId, expectedPrice: i.price, newSongTitle: songTitles[i.licenseId]?.trim() })),
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.error || "Checkout failed");
+      if (typeof data.expiresAt === "number") {
+        saveCheckoutAttempt({ url: data.url, expiresAt: data.expiresAt * 1000, email: email.trim().toLowerCase(), cart, shown: false });
+      }
+      trackJourney("checkout_start");
       window.location.href = data.url;
     } catch (err: any) {
       toast.error(err.message || "Something went wrong");
@@ -67,6 +119,7 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 md:px-8">
+      {reminder && <CheckoutReminder loading={loading} onContinue={handleCheckout} onClose={() => setReminder(false)} />}
       <h1 className="mb-6 font-display text-2xl font-bold text-hi">Your cart</h1>
 
       <div className="divide-y divide-line rounded-xs border border-line bg-panel">
@@ -97,7 +150,7 @@ export default function CartPage() {
       </div>
 
       <div className="mt-6 flex items-center justify-between text-lg font-bold text-hi">
-        <span>Total</span>
+        <span>Subtotal</span>
         <span>{formatPrice(total())}</span>
       </div>
 

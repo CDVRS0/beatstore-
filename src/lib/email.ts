@@ -1,4 +1,6 @@
 import { Resend } from "resend";
+import { renderCampaignEmail } from "@/lib/campaign-email";
+import type { PreparedCampaignMedia } from "@/lib/campaign-media";
 import { getSiteUrl } from "@/lib/utils";
 
 const resendApiKey = process.env.RESEND_API_KEY?.trim();
@@ -32,10 +34,11 @@ export async function sendOrderConfirmationEmail(params: {
   orderNumber: string;
   total: string;
   items: OrderEmailItem[];
-  attachments: { filename: string; content: Buffer }[];
-  consentText: string | null;
-  consentAt: Date | null;
-  termsVersion: string | null;
+  expiryMessage?: string; idempotencyKey?: string;
+  attachments?: { filename: string; content: Buffer }[];
+  consentText?: string | null;
+  consentAt?: Date | null;
+  termsVersion?: string | null;
 }) {
   const { to, orderNumber, total, items } = params;
 
@@ -83,7 +86,7 @@ export async function sendOrderConfirmationEmail(params: {
       replyTo: "itscdvrs@gmail.com",
       attachments: params.attachments,
       html,
-    }, { idempotencyKey: `order-confirmation-${orderNumber}` })
+    }, { idempotencyKey: params.idempotencyKey || `order-confirmation-${orderNumber}` })
   );
 }
 
@@ -99,17 +102,62 @@ export async function sendContactNotification(params: { name: string; email: str
   );
 }
 
-export async function sendNewsletterWelcome(to: string) {
+export async function sendNewsletterWelcome(to: string, token: string) {
   return sendWithFallback(() =>
     resend!.emails.send({
       from: FROM,
       to,
       subject: `Welcome to ${SITE_NAME}`,
-      html: `<p style="font-family:Arial,sans-serif;">You're in. New beat drops and exclusive discounts land in your inbox first. Browse the shop: <a href="${SITE_URL}/shop">${SITE_URL}/shop</a></p>`,
+      html: `<p style="font-family:Arial,sans-serif;">You're in. New beat drops and exclusive discounts land in your inbox first. Browse the shop: <a href="${SITE_URL}/shop">${SITE_URL}/shop</a></p><p><a href="${SITE_URL}/newsletter/unsubscribe/${token}">Unsubscribe</a></p>`,
     })
   );
 }
 
 function escapeHtml(str: string) {
   return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+}
+
+export function campaignSendingEnabled() {
+  return process.env.MARKETING_CAMPAIGNS_ENABLED === "true" && Boolean(resend);
+}
+
+export async function sendCampaignEmail(params: { to: string; subject: string; body: string; token: string; key: string; media: PreparedCampaignMedia }) {
+  if (!campaignSendingEnabled() || !resend) throw new Error("Campaign sending disabled");
+  const unsubscribeUrl = `${SITE_URL}/newsletter/unsubscribe/${encodeURIComponent(params.token)}`;
+  const { presentation, attachments } = params.media;
+  const destinationUrl = SITE_URL + presentation.destinationPath;
+  return resend.emails.send({
+    from: FROM, to: params.to, subject: params.subject,
+    text: `${params.body}\n\n${presentation.buttonLabel}\n${destinationUrl}\n\nUnsubscribe\n${unsubscribeUrl}`,
+    html: renderCampaignEmail({
+      subject: params.subject, body: params.body, buttonLabel: presentation.buttonLabel,
+      destinationUrl, unsubscribeUrl, logoSrc: "cid:cdvrs-logo",
+      artworkSrc: presentation.artworkKey ? "cid:beat-artwork" : undefined,
+      artworkAlt: presentation.beatTitle ?? params.subject,
+    }),
+    attachments,
+    headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` },
+  }, { idempotencyKey: params.key });
+}
+
+export async function getCampaignEmailStatus(id: string) {
+  if (!campaignSendingEnabled() || !resend) return null;
+  const result = await resend.emails.get(id);
+  return result.data?.last_event ?? null;
+}
+
+export function basketReminderEnabled() {
+  return process.env.BASKET_REMINDERS_ENABLED === "true" && campaignSendingEnabled();
+}
+
+export async function sendBasketReminderEmail(params: { to: string; subject: string; body: string; token: string; orderId: string }) {
+  if (!basketReminderEnabled() || !resend) return null;
+  return resend.emails.send({
+    from: FROM, to: params.to, subject: params.subject,
+    text: `${params.body}\n\nReview your checkout selections\n${SITE_URL}/cart/recover/${params.token}\n\nYou requested one checkout reminder. No follow-up is scheduled.`,
+  }, { idempotencyKey: "basket-" + params.orderId });
+}
+
+export function receiptSendingConfigured() {
+  return Boolean(resend);
 }

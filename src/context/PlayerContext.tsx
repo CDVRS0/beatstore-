@@ -12,6 +12,8 @@ export type PlayerTrack = {
 type PlayerState = {
   track: PlayerTrack | null;
   isPlaying: boolean;
+  seekRequest: { beatId: string; fraction: number } | null;
+  seekTo: (track: PlayerTrack, fraction: number) => void;
   play: (track: PlayerTrack) => void;
   toggle: () => void;
   pause: () => void;
@@ -26,6 +28,8 @@ type PlayerState = {
 export const usePlayerStore = create<PlayerState>((set, get) => ({
   track: null,
   isPlaying: false,
+  seekRequest: null,
+  seekTo: (track, fraction) => set({ track, isPlaying: true, seekRequest: { beatId: track.beatId, fraction } }),
   play: (track) => {
     const current = get().track;
     if (current?.beatId === track.beatId) {
@@ -36,5 +40,5 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
   toggle: () => set((s) => ({ isPlaying: !s.isPlaying })),
   pause: () => set({ isPlaying: false }),
-  close: () => set({ track: null, isPlaying: false }),
+  close: () => set({ track: null, isPlaying: false, seekRequest: null }),
 }));

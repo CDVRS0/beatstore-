@@ -1,9 +1,31 @@
+import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
+import { authOptions } from "@/lib/auth";
+import { sendBeatOrderReceipt } from "@/lib/beat-order-receipt";
+import { receiptSendingConfigured } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 import { formatPrice } from "@/lib/utils";
 
-export default async function AdminOrdersPage() {
+async function resendReceipt(form: FormData) {
+  "use server";
+  const session = await getServerSession(authOptions);
+  if ((session?.user as { role?: string })?.role !== "admin") redirect("/admin/login");
+  const id = form.get("orderId");
+  if (typeof id !== "string" || !id || id.length > 100) redirect("/admin/orders?receipt=unavailable");
+  const result = await sendBeatOrderReceipt(id, true);
+  redirect(`/admin/orders?receipt=${result}`);
+}
+
+export default async function AdminOrdersPage({ searchParams }: { searchParams: { receipt?: string } }) {
+  const configured = receiptSendingConfigured();
+  const messages: Record<string, string> = {
+    accepted: "Resend accepted the receipt. Download links were refreshed.",
+    failed: "Resend did not accept the receipt. Check the provider before retrying. Download links were refreshed.",
+    unavailable: "The order must be paid and at least five minutes must pass between receipt attempts.",
+    disabled: "Receipt delivery requires a configured Resend key.",
+  };
   const orders = await prisma.order.findMany({
     orderBy: { createdAt: "desc" },
     take: 100,
@@ -14,6 +36,8 @@ export default async function AdminOrdersPage() {
     <div>
       <h1 className="mb-6 font-display text-2xl font-bold text-hi">Orders</h1>
 
+      {searchParams.receipt && Object.hasOwn(messages, searchParams.receipt) && <p className="mb-4 text-sm" role="status">{messages[searchParams.receipt]}</p>}
+      {!configured && <p className="mb-4 text-sm text-lo">Receipt recovery is disabled until Resend is configured.</p>}
       <div className="overflow-x-auto rounded-xs border border-line">
         <table className="w-full text-left text-sm">
           <thead className="bg-panel text-xs uppercase tracking-wider text-lo">
@@ -25,6 +49,7 @@ export default async function AdminOrdersPage() {
               <th className="p-3">Total</th>
               <th className="p-3">Downloads</th>
               <th className="p-3">Date</th>
+              <th className="p-3">Receipt</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line bg-panel/50">
@@ -49,6 +74,18 @@ export default async function AdminOrdersPage() {
                 <td className="p-3 text-hi">{formatPrice(Number(order.total))}</td>
                 <td className="p-3 text-lo">{order.items.reduce((s, i) => s + i.downloadCount, 0)}</td>
                 <td className="p-3 text-lo">{order.createdAt.toLocaleDateString()}</td>
+                <td className="p-3">
+                  {order.status === "PAID" && <form action={resendReceipt} className="space-y-1">
+                    <input name="orderId" type="hidden" value={order.id} />
+                    <p className="text-xs text-lo">
+                      {order.receiptAcceptedAt && order.receiptAcceptedAt >= (order.receiptAttemptedAt ?? order.receiptAcceptedAt)
+                        ? "Accepted by Resend" : order.receiptAttemptedAt ? "Latest attempt unconfirmed" : "No recorded attempt"}
+                    </p>
+                    <button disabled={!configured} className="rounded-xs border border-line px-2 py-1 text-sm disabled:opacity-50">
+                      Resend receipt
+                    </button>
+                  </form>}
+                </td>
               </tr>
             ))}
           </tbody>

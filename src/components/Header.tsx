@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/context/CartContext";
 
 const NAV = [
   { href: "/shop", label: "Shop" },
+  { href: "/services", label: "Services" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ];
@@ -25,14 +27,15 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-void/90 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3 md:px-8">
-        <Link href="/" className="font-display text-xl font-bold tracking-tight text-hi shrink-0">
-          CDVRS<span className="text-blue">.</span>
+        <Link href="/" aria-label="CDVRS home" className="flex shrink-0 items-center" onClick={() => setMenuOpen(false)}>
+          <Image src="/brand/cdvrs-logo.png" alt="CDVRS logo" width={56} height={56} priority className="h-14 w-14 object-contain" />
         </Link>
 
         <form onSubmit={handleSearch} className="hidden flex-1 md:block">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search the beat store"
             placeholder="Search beats, genres, tags…"
             className="w-full max-w-md rounded-xs border border-line bg-panel px-4 py-2 text-sm text-hi placeholder:text-lo focus:border-blue"
           />
@@ -64,7 +67,7 @@ export default function Header() {
           >
             Account
           </Link>
-          <button className="md:hidden text-hi" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu">
+          <button className="md:hidden text-hi" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu" aria-expanded={menuOpen}>
             ☰
           </button>
         </div>
@@ -76,7 +79,8 @@ export default function Header() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search beats…"
+              aria-label="Search the beat store"
+            placeholder="Search beats…"
               className="w-full rounded-xs border border-line bg-panel px-4 py-2 text-sm text-hi placeholder:text-lo"
             />
           </form>

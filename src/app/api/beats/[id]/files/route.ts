@@ -34,6 +34,14 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   const file = await prisma.beatFile.findUnique({ where: { id: fileId } });
   if (!file || file.beatId !== params.id) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
+  const activePurchase = await prisma.orderItem.findFirst({
+    where: { beatId: file.beatId, order: { status: { in: ["PAID", "PENDING"] } }, license: { fileFormats: { has: file.kind } } },
+    select: { id: true },
+  });
+  if (activePurchase) {
+    return NextResponse.json({ error: "This file is used for a paid or pending order." }, { status: 409 });
+  }
+
   await deleteObject(file.storageKey).catch(() => {});
   await prisma.beatFile.delete({ where: { id: fileId } });
 

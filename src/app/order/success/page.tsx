@@ -5,15 +5,16 @@ export const dynamic = "force-dynamic";
 import { formatPrice } from "@/lib/utils";
 import ClearCartOnLoad from "@/components/ClearCartOnLoad";
 
-export default async function OrderSuccessPage({ searchParams }: { searchParams: { order?: string } }) {
+export default async function OrderSuccessPage({ searchParams }: { searchParams: { order?: string; session_id?: string } }) {
   const orderNumber = searchParams.order;
-  const order = orderNumber
-    ? await prisma.order.findUnique({ where: { orderNumber }, include: { items: true } })
+  const sessionId = searchParams.session_id;
+  const order = typeof orderNumber === "string" && typeof sessionId === "string" && sessionId.startsWith("cs_")
+    ? await prisma.order.findFirst({ where: { orderNumber, stripeSessionId: sessionId }, include: { items: true } })
     : null;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-16 text-center md:px-8">
-      <ClearCartOnLoad />
+      {order?.status === "PAID" && <ClearCartOnLoad />}
       <div className="led-dot mx-auto animate-blink" />
       <h1 className="mt-4 font-display text-3xl font-bold text-hi">
         {order?.status === "PAID" ? "Payment confirmed" : "Processing your order…"}

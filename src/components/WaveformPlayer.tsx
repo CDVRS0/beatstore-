@@ -1,6 +1,8 @@
 "use client";
 
+import type WaveSurferInstance from "wavesurfer.js";
 import { useEffect, useRef, useState } from "react";
+import { trackJourney } from "@/lib/journey";
 import { usePlayerStore } from "@/context/PlayerContext";
 
 export default function WaveformPlayer({
@@ -15,8 +17,8 @@ export default function WaveformPlayer({
   previewUrl: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const wavesurferRef = useRef<any>(null);
-  const [ready, setReady] = useState(false);
+  const wavesurferRef = useRef<WaveSurferInstance | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
   const { track, isPlaying, play, toggle } = usePlayerStore();
   const isCurrent = track?.beatId === beatId;
 
@@ -37,30 +39,16 @@ export default function WaveformPlayer({
         url: previewUrl,
         interact: true,
       });
-      ws.on("ready", () => setReady(true));
-      ws.on("click", () => {
-        if (!isCurrent) play({ beatId, title, artworkUrl, previewUrl });
-      });
+      ws.on("ready", () => setStatus("ready"));
+      ws.on("error", () => { if (!destroyed) setStatus("unavailable"); });
+      ws.on("click", (fraction) => usePlayerStore.getState().seekTo({ beatId, title, artworkUrl, previewUrl }, fraction));
       wavesurferRef.current = ws;
     })();
     return () => {
       destroyed = true;
       wavesurferRef.current?.destroy();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewUrl]);
-
-  // keep this waveform's play-head in sync with the global player only when it's the active track
-  useEffect(() => {
-    const ws = wavesurferRef.current;
-    if (!ws) return;
-    if (isCurrent) {
-      if (isPlaying && !ws.isPlaying()) ws.play();
-      if (!isPlaying && ws.isPlaying()) ws.pause();
-    } else {
-      if (ws.isPlaying()) ws.pause();
-    }
-  }, [isCurrent, isPlaying]);
+  }, [artworkUrl, beatId, previewUrl, title]);
 
   function handleMainButton() {
     if (isCurrent) toggle();
@@ -77,10 +65,11 @@ export default function WaveformPlayer({
         >
           {isCurrent && isPlaying ? "❚❚" : "▶"}
         </button>
-        <div ref={containerRef} className="w-full flex-1" />
+        <div ref={containerRef} aria-hidden="true" className="w-full flex-1" />
       </div>
-      {!ready && <p className="mt-2 text-xs text-lo">Loading waveform…</p>}
-      <p className="mt-3 text-xs text-lo">Tagged preview. Untagged files are unlocked after purchase.</p>
+      {status === "loading" && <p className="mt-2 text-xs text-lo">Loading waveform…</p>}
+      {status === "unavailable" && <p className="mt-2 text-xs text-lo">Use the player to preview and seek.</p>}
+      <a href={`/api/demos/${beatId}`} onClick={() => trackJourney("demo")} className="mt-3 inline-block text-sm text-blue underline">Download free tagged demo</a>
     </div>
   );
 }
