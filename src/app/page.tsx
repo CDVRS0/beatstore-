@@ -3,22 +3,16 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { toBeatCard } from "@/lib/beat-helpers";
 
-export const dynamic = "force-dynamic";
-import { publicUrl } from "@/lib/r2";
 import BeatCard from "@/components/BeatCard";
 import HeroPlayer from "@/components/HeroPlayer";
 
+export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
 async function getData() {
-  const licenseSelect = { select: { price: true, isExclusive: true } };
+  const licenseSelect = { where: storeLicenseWhere, select: { price: true, isExclusive: true } };
 
-  const [hero, featured, recent, bestSellerRows, collections] = await Promise.all([
-    prisma.beat.findFirst({
-      where: { status: "PUBLISHED", featured: true },
-      orderBy: { createdAt: "desc" },
-      include: { licenses: licenseSelect },
-    }),
+  const [featured, recent, bestSellerRows, collections] = await Promise.all([
     prisma.beat.findMany({
       where: { status: "PUBLISHED", featured: true },
       orderBy: { createdAt: "desc" },
@@ -49,6 +43,7 @@ async function getData() {
       })
     : [];
 
+  const hero = [...featured, ...recent].find(beat => !beat.exclusiveSold && beat.previewKey);
   return { hero, featured, recent, collections, bestSellers: bestSellerIds.flatMap((id) => bestSellers.filter((beat) => beat.id === id)) };
 }
 
@@ -57,50 +52,17 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* Hero */}
-      <section className="border-b border-line bg-gradient-to-b from-panel to-void">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 md:grid-cols-2 md:px-8 md:py-24">
-          <div className="flex flex-col justify-center">
-            <h1 className="font-display text-4xl font-bold leading-[1.05] text-hi md:text-6xl">
-              Create Your World
-            </h1>
-            <p className="mt-4 max-w-md text-sm text-lo md:text-base">
-              Welcome to CDVLabs, home of the fresh beats available.
-            </p>
-            <div className="mt-6 flex gap-3">
-              <Link href="/shop" className="rounded-xs bg-blue px-5 py-3 text-sm font-bold text-hi transition hover:opacity-90">
-                Browse Beats
-              </Link>
-              {featured.length > 0 && <Link href="#featured" className="rounded-xs border border-line px-5 py-3 text-sm font-bold text-hi transition hover:border-blue">
-                See featured
-              </Link>}
-            </div>
-          </div>
-
-          <div className="flex items-center">
-            {hero ? (
-              <HeroPlayer
-                beat={{
-                  id: hero.id,
-                  slug: hero.slug,
-                  title: hero.title,
-                  artworkUrl: hero.artworkKey ? publicUrl(hero.artworkKey) : null,
-                  previewUrl: hero.previewKey ? publicUrl(hero.previewKey) : null,
-                  bpm: hero.bpm,
-                  key: hero.key,
-                  genre: hero.genre,
-                  mood: hero.mood,
-                }}
-              />
-            ) : null}
-          </div>
-        </div>
-      </section>
-
-      <Rail id="featured" title="Featured beats" beats={featured} />
+      {hero ? <HeroPlayer beat={toBeatCard(hero)} /> : (
+        <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+          <h1 className="font-display text-5xl font-bold">Create Your World</h1>
+          <Link href="/shop" className="mt-6 inline-block rounded-md bg-blue px-5 py-3">Browse beats</Link>
+        </section>
+      )}
+      <Rail title="Latest beats" beats={recent} />
+      <Rail id="featured" title="Featured beats" beats={featured.filter(beat => !recent.some(item => item.id === beat.id))} />
       {collections.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-12 md:px-8">
-          <h2 className="mb-5 font-display text-xl font-bold">Curated collections</h2>
+        <section className="mx-auto max-w-7xl px-4 py-8 md:px-8">
+          <h2 className="mb-5 font-display text-2xl font-bold">Curated collections</h2>
           <div className="grid gap-4 md:grid-cols-3">
             {collections.map((collection) => (
               <Link key={collection.id} href={`/collections/${collection.slug}`} className="rounded-xs border border-line bg-panel p-5 hover:border-blue">
@@ -111,10 +73,10 @@ export default async function HomePage() {
           </div>
         </section>
       )}
-      <Rail title="Recently added" beats={recent} />
+
       <Rail title="Best sellers" beats={bestSellers} />
-      <section className="mx-auto max-w-7xl px-4 py-12 md:px-8">
-        <h2 className="font-display text-xl font-bold">Production and engineering</h2>
+      <section className="mx-auto max-w-7xl px-4 py-8 md:px-8">
+        <h2 className="font-display text-2xl font-bold">Production and engineering</h2>
         <p className="mb-4 mt-2 text-sm text-lo">Custom beats, remote mixing and mastering, and full song production.</p>
         <Link href="/services" className="font-bold text-blue underline">Explore services</Link>
       </section>
@@ -125,9 +87,9 @@ export default async function HomePage() {
 function Rail({ id, title, beats }: { id?: string; title: string; beats: any[] }) {
   if (!beats.length) return null;
   return (
-    <section id={id} className="mx-auto max-w-7xl px-4 py-12 md:px-8">
+    <section id={id} className="mx-auto max-w-7xl px-4 py-8 md:px-8">
       <div className="mb-5 flex items-center justify-between">
-        <h2 className="font-display text-xl font-bold text-hi">{title}</h2>
+        <h2 className="font-display text-2xl font-bold text-hi">{title}</h2>
         <Link href="/shop" className="text-xs text-lo hover:text-hi">View all →</Link>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">

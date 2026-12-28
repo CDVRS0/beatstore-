@@ -87,3 +87,9 @@ select:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+.play-triangle {
+  margin-left: 3px;
+  border-left: 13px solid currentColor;
+  border-block: 8px solid transparent;
+}

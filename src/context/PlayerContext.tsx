@@ -4,6 +4,7 @@ import { create } from "zustand";
 
 export type PlayerTrack = {
   beatId: string;
+  slug: string;
   title: string;
   artworkUrl: string | null;
   previewUrl: string;

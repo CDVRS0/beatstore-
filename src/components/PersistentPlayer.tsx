@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import { trackJourney } from "@/lib/journey";
 import { usePlayerStore } from "@/context/PlayerContext";
@@ -74,7 +75,7 @@ export default function PersistentPlayer() {
       <input type="range" className="block h-5 w-full accent-blue" aria-label="Preview position"
         min={0} max={duration || 1} step={0.1} value={Math.min(duration, progress)}
         onChange={(event) => seek(Number(event.target.value))} disabled={!duration} />
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 md:px-8">
+      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-3 sm:gap-4 md:px-8">
         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xs bg-panel2">
           {track.artworkUrl && (
             <Image src={track.artworkUrl} alt="" fill className="object-cover" sizes="40px" />
@@ -85,7 +86,7 @@ export default function PersistentPlayer() {
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue text-hi"
           aria-label={isPlaying ? "Pause" : "Play"}
         >
-          {isPlaying ? "❚❚" : "▶"}
+          {isPlaying ? "❚❚" : <span className="play-triangle" aria-hidden="true" />}
         </button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-bold text-hi">{track.title}</div>
@@ -95,7 +96,8 @@ export default function PersistentPlayer() {
         </div>
         <button type="button" onClick={() => seek(progress + 10)} disabled={!duration} aria-label="Skip forward 10 seconds" className="text-xs text-hi">+10s</button>
         <input type="range" aria-label="Volume" min={0} max={1} step={0.05} value={volume}
-          onChange={(event) => setVolume(Number(event.target.value))} className="w-12 accent-blue sm:w-20" />
+          onChange={(event) => setVolume(Number(event.target.value))} className="hidden accent-blue sm:block sm:w-20" />
+        <Link className="rounded-md bg-blue px-3 py-2 text-xs font-bold" href={`/beats/${track.slug}`}>Licences ↗</Link>
         <button onClick={close} className="text-lo hover:text-hi" aria-label="Close player">
           ✕
         </button>

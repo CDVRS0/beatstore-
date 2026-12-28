@@ -121,7 +121,7 @@ export default async function BeatDetailPage({ params: paramsPromise }: { params
 
           <div className="mt-6">
             {previewUrl ? (
-              <WaveformPlayer beatId={beat.id} title={beat.title} artworkUrl={artworkUrl} previewUrl={previewUrl} />
+              <WaveformPlayer slug={beat.slug} beatId={beat.id} title={beat.title} artworkUrl={artworkUrl} previewUrl={previewUrl} />
             ) : (
               <div className="rounded-xs border border-dashed border-line p-6 text-center text-sm text-lo">
                 Preview coming soon.

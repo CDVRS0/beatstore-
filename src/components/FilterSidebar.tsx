@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { categoryKey } from "@/lib/catalogue";
 
 export default function FilterSidebar({ genres, moods, keys }: { genres: string[]; moods: string[]; keys: string[] }) {
+  const [expanded, setExpanded] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -26,17 +28,19 @@ export default function FilterSidebar({ genres, moods, keys }: { genres: string[
   const activeMoods = params.get("mood")?.split(",").filter(Boolean) ?? [];
 
   return (
-    <aside className="w-full shrink-0 space-y-6 md:w-56">
-      <form action={pathname} role="search" className="space-y-2" onSubmit={(event) => {
+    <aside className="relative w-full shrink-0 md:w-56">
+      <form action={pathname} role="search" className="mr-20 flex gap-1 md:mr-0" onSubmit={(event) => {
         event.preventDefault();
         const value = new FormData(event.currentTarget).get("q");
         updateParam("q", typeof value === "string" ? value.trim() : null);
       }}>
-        <label htmlFor="catalogue-query" className="text-xs font-bold uppercase text-lo">Search beats</label>
-        <input id="catalogue-query" name="q" defaultValue={params.get("q") ?? ""} className="w-full rounded-xs border border-line bg-panel px-2 py-1.5 text-sm text-hi" />
+        <label htmlFor="catalogue-query" className="sr-only">Search beats</label>
+        <input id="catalogue-query" name="q" placeholder="Search beats…" defaultValue={params.get("q") ?? ""} className="min-w-0 flex-1 rounded-md border border-line bg-panel px-3 py-3 text-sm" />
         <button className="rounded-xs border border-line px-2 py-1 text-xs text-hi">Search</button>
       </form>
-      <label className="block text-xs font-bold uppercase text-lo">
+      <button aria-expanded={expanded} aria-controls="beat-filters" onClick={() => setExpanded(!expanded)}
+        className="absolute right-0 top-0 rounded-md border border-line bg-panel px-3 py-3 text-sm md:hidden">Filters</button>
+      <label className="mt-3 block text-xs font-bold uppercase text-lo">
         Sort by
         <select value={params.get("sort") ?? "new"} onChange={(e) => updateParam("sort", e.target.value)}
           className="mt-2 w-full rounded-xs border border-line bg-panel px-2 py-1.5 text-xs text-hi">
@@ -47,6 +51,7 @@ export default function FilterSidebar({ genres, moods, keys }: { genres: string[
           <option value="price-desc">Highest starting price</option>
         </select>
       </label>
+      <div id="beat-filters" className={`mt-4 space-y-6 ${expanded ? "block" : "hidden"} md:block`}>
       {genres.length > 0 && <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-lo">Genre</h3>
         <div className="flex flex-wrap gap-1.5">
@@ -124,6 +129,7 @@ export default function FilterSidebar({ genres, moods, keys }: { genres: string[
       <button onClick={() => router.push(pathname)} className="text-xs text-lo underline hover:text-hi">
         Clear all filters
       </button>
+      </div>
     </aside>
   );
 }
