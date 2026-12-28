@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -8,9 +8,9 @@ import GoogleAnalytics from "@/components/GoogleAnalytics";
 import Providers from "@/components/Providers";
 import { getSiteUrl } from "@/lib/utils";
 
-const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display", weight: ["500", "700"] });
-const body = Inter({ subsets: ["latin"], variable: "--font-body" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", weight: ["400", "700"] });
+const display = localFont({ src: "./fonts/spacegrotesk.woff2", variable: "--font-display", weight: "300 700" });
+const body = localFont({ src: "./fonts/inter.woff2", variable: "--font-body", weight: "100 900" });
+const mono = localFont({ src: "./fonts/jetbrainsmono.woff2", variable: "--font-mono", weight: "100 800" });
 
 const siteUrl = getSiteUrl();
 
