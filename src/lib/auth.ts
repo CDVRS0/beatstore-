@@ -3,6 +3,9 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { limitRequest } from "@/lib/request-limit";
 import { auditSecurity } from "@/lib/security-audit";
 import bcrypt from "bcryptjs";
+import { createHash } from "node:crypto";
+
+const sessionVersion = (hash: string) => createHash("sha256").update(hash).digest("hex");
 import { prisma } from "@/lib/prisma";
 import "@/lib/auth-url";
 
@@ -37,7 +40,7 @@ export const authOptions: NextAuthOptions = {
         const valid = await bcrypt.compare(credentials.password, admin.passwordHash);
         if (!valid) { await auditSecurity("login_rejected", "login-admin", 401); return null; }
         await auditSecurity("login_accepted", "login-admin", 200);
-        return { id: admin.id, email: admin.email, name: admin.name, role: "admin" };
+        return { id: admin.id, email: admin.email, name: admin.name, role: "admin", version: sessionVersion(admin.passwordHash) };
       },
     }),
     CredentialsProvider({
@@ -64,11 +67,20 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.role = (user as any).role;
+        if (token.role === "admin") token.version = (user as any).version;
         token.id = (user as any).id;
       }
       return token;
     },
     async session({ session, token }) {
+      if (token.role === "admin") {
+        const admin = typeof token.id === "string" && token.version
+          ? await prisma.admin.findUnique({ where: { id: token.id }, select: { passwordHash: true } })
+          : null;
+        if (!admin || token.version !== sessionVersion(admin.passwordHash)) {
+          return { expires: new Date(0).toISOString() };
+        }
+      }
       if (session.user) {
         (session.user as any).role = token.role;
         (session.user as any).id = token.id;

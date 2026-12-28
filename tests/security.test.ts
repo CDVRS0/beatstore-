@@ -75,12 +75,12 @@ test("admin/customer sign-in works, roles stay separate and login attempts are t
  const hash=await bcrypt.hash(password,12);
  const admin=await db.admin.create({data:{email,name:"Security test fixture",passwordHash:hash}});
  const customer=await db.customer.create({data:{email,name:"Security test fixture",passwordHash:hash}});
- async function signIn(provider:string){
+ async function signIn(provider:string, secret=password){
   const jar=new Map<string,string>();
   const add=(r:Response)=>{for(const cookie of r.headers.getSetCookie()){const pair=cookie.split(";")[0];const i=pair.indexOf("=");jar.set(pair.slice(0,i),pair.slice(i+1));}};
   const csrf=await fetch(base+"/api/auth/csrf");assert.equal(csrf.status,200);add(csrf);
   const {csrfToken}=await csrf.json();
-  const login=await fetch(base+`/api/auth/callback/${provider}`,{method:"POST",headers:{origin:base,"content-type":"application/x-www-form-urlencoded",cookie:[...jar].map(([k,v])=>`${k}=${v}`).join("; ")},body:new URLSearchParams({csrfToken,email,password,json:"true",callbackUrl:base+"/account"}),redirect:"manual"});
+  const login=await fetch(base+`/api/auth/callback/${provider}`,{method:"POST",headers:{origin:base,"content-type":"application/x-www-form-urlencoded",cookie:[...jar].map(([k,v])=>`${k}=${v}`).join("; ")},body:new URLSearchParams({csrfToken,email,password:secret,json:"true",callbackUrl:base+"/account"}),redirect:"manual"});
   assert.equal(login.status,200,await login.clone().text());add(login);
   const body=await login.json();assert.ok(!body.url?.includes("error="),body.url);
   return [...jar].map(([k,v])=>`${k}=${v}`).join("; ");
@@ -91,11 +91,23 @@ test("admin/customer sign-in works, roles stay separate and login attempts are t
   const customerCookie=await signIn("customer");
   assert.equal((await fetch(base+"/admin/security",{headers:{cookie:customerCookie},redirect:"manual"})).status,307);
   assert.equal((await fetch(base+"/api/beats",{headers:{cookie:customerCookie}})).status,401);
+  const next=randomUUID();
+  const change=(cookie:string,current:string,confirm=next)=>fetch(base+"/api/admin/password",{
+    method:"POST",headers:{cookie,origin:base,"content-type":"application/json"},
+    body:JSON.stringify({current,password:next,confirm}),
+  });
+  assert.equal((await change(customerCookie,password)).status,401);
+  assert.equal((await change(adminCookie,password,"mismatch")).status,400);
+  assert.equal((await change(adminCookie,"incorrect")).status,403);
+  assert.equal((await change(adminCookie,password)).status,200);
+  assert.equal((await fetch(base+"/api/beats",{headers:{cookie:adminCookie}})).status,401);
+  const newCookie=await signIn("admin",next);
+  assert.equal((await fetch(base+"/admin/settings",{headers:{cookie:newCookie},redirect:"manual"})).status,200);
   const {authOptions}=await import("../src/lib/auth");
   const provider=authOptions.providers.find(p=>(p as any).options?.id==="admin") as any;
   const request={headers:{"x-vercel-forwarded-for":"192.0.2.242"}};
   for(let n=0;n<11;n++)assert.equal(await provider.options.authorize({email,password:"wrong"},request),null);
-  assert.equal(await provider.options.authorize({email,password},request),null,"correct password remains throttled after repeated failures");
+  assert.equal(await provider.options.authorize({email,password:next},request),null,"correct password remains throttled after repeated failures");
  }finally{
   await db.admin.delete({where:{id:admin.id}});await db.customer.delete({where:{id:customer.id}});await db.$disconnect();
  }

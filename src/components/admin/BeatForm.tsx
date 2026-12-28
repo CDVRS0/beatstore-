@@ -69,6 +69,7 @@ export default function BeatForm({
   const [selection, setSelection] = useState(initialSelection);
 
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   function addPendingFile(kind: string) {
     return (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -92,6 +93,7 @@ export default function BeatForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setSaveError("");
     if (!title.trim()) return toast.error("Title is required");
 
     setSaving(true);
@@ -172,18 +174,23 @@ export default function BeatForm({
       // upload any queued full-resolution files now that we have a real beatId
       for (const { file, kind } of pendingFiles) {
         const storageKey = await uploadToR2({ file, beatId: beatId!, folder: "files" });
-        await fetch(`/api/beats/${beatId}/files`, {
+        const attached = await fetch(`/api/beats/${beatId}/files`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ storageKey, fileName: file.name, kind, sizeBytes: file.size }),
         });
+        if (!attached.ok) throw new Error(`Could not attach ${file.name} (HTTP ${attached.status}).`);
+        const saved = await attached.json();
+        setExistingFiles(previous => [...previous, saved.file]);
+        setPendingFiles(previous => previous.filter(item => item.file !== file));
       }
 
       toast.success(isEdit ? "Beat updated" : "Beat created");
       router.push("/admin/beats");
       router.refresh();
     } catch (err: any) {
-      toast.error(err.message || "Something went wrong");
+      setSaveError(err.message || "Could not save this beat.");
+      toast.error(err.message || "Could not save this beat.");
     } finally {
       setSaving(false);
     }
@@ -191,6 +198,7 @@ export default function BeatForm({
 
   return (
     <form onSubmit={handleSubmit} className="max-w-3xl space-y-8">
+      {saveError && <p role="alert" className="rounded-xs border border-red p-3 text-red">{saveError}</p>}
       <section className="space-y-4 rounded-xs border border-line bg-panel p-5">
         <h2 className="text-sm font-bold uppercase tracking-wider text-lo">Beat details</h2>
 

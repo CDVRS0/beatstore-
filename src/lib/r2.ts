@@ -6,6 +6,8 @@ const BUCKET = process.env.R2_BUCKET_NAME || "cdvrs-beat-store";
 const PRIVATE_BUCKET = process.env.R2_PRIVATE_BUCKET_NAME || BUCKET;
 
 export const r2 = new S3Client({
+  // The browser supplies the body only after the PUT has been signed.
+  requestChecksumCalculation: "WHEN_REQUIRED",
   region: "auto",
   endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
   credentials: {
